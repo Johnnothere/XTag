@@ -52,6 +52,7 @@ import embeddings          # Semantic backend for claim clustering (optional)
 import narratives as narr  # P5: persistent narrative identity across observations
 import intel   # Assessment layer: threat score, risk, audience, inauthenticity
 import relevance  # Query planning + per-document relevance gate (see module docstring)
+import pipeline   # The funnel: stages 2-4 (read, gate, group). Flag-gated, default off
 
 app = Flask(__name__)
 
@@ -248,6 +249,20 @@ TIKTOK_REGION = os.environ.get("TIKTOK_REGION", "US").strip() or "US"
 # rule nobody can inspect is a worse failure than the noise it removes.
 RELEVANCE_AUDIT_SAMPLE = int(os.environ.get("RELEVANCE_AUDIT_SAMPLE", "20"))
 SENTIMENT_ENABLED = bool(ANTHROPIC_API_KEY or BABELSTREET_API_KEY)
+
+# ── The funnel: stages 2-4 (Phase A) ─────────────────────────────────────────
+# Off by default, as every new feature is until it has been approved against
+# real output. With it on, every in-window document is read in full before
+# anything is said about the corpus: see pipeline/read.py.
+#
+# PIPELINE_SCAN_MAX_ITEMS caps what a live Scan reads. Reading ~600 items adds
+# 20-27s to a 42-50s search, which breaches the 60s target, so a Scan reads the
+# cap in engagement order and REPORTS the remainder as unread rather than
+# pretending the corpus was smaller. Investigate mode (Phase C) lifts the cap.
+PIPELINE_ENABLED = os.environ.get("PIPELINE_PHASE_A", "0").strip().lower() in ("1", "true", "yes", "on")
+PIPELINE_SCAN_MAX_ITEMS = int(os.environ.get("PIPELINE_SCAN_MAX_ITEMS", "400"))
+PIPELINE_TIMEOUT = int(os.environ.get("PIPELINE_TIMEOUT", "40"))
+
 USER_AGENT  = "web:xtag:2.0 (narrative-intelligence)"
 BROWSER_UA  = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
                "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15")
@@ -4215,6 +4230,98 @@ class _Budget:
             self.record(name, time.monotonic() - t)
 
 
+def run_pipeline_stages(platforms, q: str, window_days: int | None = None) -> dict:
+    """Stages 2-4: read every item, gate the noise, group the claims.
+
+    Returns the block that goes under payload["pipeline"]. A NEW key on
+    purpose: `narratives` in the payload already means the old topic
+    headings, and silently changing what an existing field means would
+    break the current console the moment this flag goes on. The old fields
+    keep their meaning until the UI moves in Phase D.
+
+    Never raises. Every failure path returns a block that says what did not
+    happen, because a stage that fails quietly is indistinguishable from a
+    corpus with nothing in it.
+    """
+    docs = [d for g in (platforms or {}).values() for d in (g.get("results") or [])]
+    if not docs:
+        return {"enabled": True, "stages": {}, "error": "no documents to read"}
+
+    # Engagement order, so a capped Scan reads what carried furthest rather
+    # than whatever the collectors happened to return first.
+    docs.sort(key=lambda d: -(d.get("engagement") or 0))
+
+    def _submit(fn, items):
+        items = list(items)
+        if len(items) <= 1:
+            return [fn(i) for i in items]
+        ex = ThreadPoolExecutor(max_workers=min(8, len(items)))
+        try:
+            return list(ex.map(fn, items))
+        finally:
+            # Same defect as C2 elsewhere in this file: a plain `with` block
+            # waits on every straggler at __exit__, so the timeout bounds
+            # nothing. Return on time; abandoned batches are counted as
+            # failures by read.run, not silently dropped.
+            ex.shutdown(wait=False, cancel_futures=True)
+
+    read_out = pipeline.read.run(
+        docs, q,
+        call=_claude_call, parse=_parse_claude_json,
+        fence=_wrap_documents, safe_query=_safe_query,
+        model=CLAUDE_MODEL, max_items=PIPELINE_SCAN_MAX_ITEMS,
+        timeout=PIPELINE_TIMEOUT, submit=_submit,
+        log=app.logger.warning,
+    )
+    pipeline.read.apply_to_docs(docs, read_out["readings"])
+
+    gate_out = pipeline.gate.run(docs, read_out["readings"], read_out["claims"],
+                                 log=app.logger.info)
+    kept = pipeline.gate.kept_claims(read_out["claims"], gate_out["verdicts"])
+
+    group_out = pipeline.group.run(
+        kept, embed=embeddings.embed, cosine=embeddings.cosine,
+        call=_claude_call, parse=_parse_claude_json, log=app.logger.info,
+    )
+
+    block = {
+        "enabled": True,
+        "prompt_version": read_out["prompt_version"],
+        "model": read_out["model"],
+        "reading": read_out["stats"],
+        "gate": gate_out["stats"],
+        "grouping": group_out["stats"],
+        "claims": kept,
+        "claim_clusters": group_out["clusters"],
+        "narratives": group_out["narratives"],
+        "errors": read_out["errors"] + group_out["errors"],
+    }
+
+    # Persistence is an upgrade, never a dependency: if Supabase is
+    # unconfigured or down, the Scan still answers and the block still
+    # renders — it just has no case id behind it.
+    try:
+        case_id = db.case_create(q, mode="scan", window_days=window_days)
+        if case_id:
+            block["case_id"] = case_id
+            item_ids = db.items_record(case_id, docs) or {}
+            db.readings_record(case_id, item_ids, read_out["readings"],
+                               gate_out["verdicts"], read_out["model"],
+                               read_out["prompt_version"])
+            db.claims_record(case_id, item_ids, kept)
+            cluster_ids = db.clusters_record(case_id, group_out["clusters"])
+            db.narratives_record(case_id, group_out["narratives"], cluster_ids)
+            db.case_finish(case_id, "done", {
+                "reading": read_out["stats"], "gate": gate_out["stats"],
+                "grouping": group_out["stats"],
+            })
+    except Exception as e:
+        app.logger.warning("pipeline persistence failed for q=%r: %s", q, e)
+        block["persisted"] = False
+
+    return block
+
+
 def _run_full_search(q: str, use_cache: bool = True,
                      relevance_floor: float | None = None,
                      on_phase1=None, window_days: int | None = None) -> dict:
@@ -4446,6 +4553,20 @@ def _run_full_search_inner(q: str, use_cache: bool = True,
             app.logger.warning("sentiment failed: %s",e); sentiment["error"]=str(e)[:120]
     payload["languages"]=languages
     payload["sentiment"]=sentiment
+
+    # ── FUNNEL STAGES 2-4 (Phase A) ──────────────────────────────────────────
+    # Below the phase-1 boundary, so the first screen is unaffected, and after
+    # language detection, so a reading knows what language it is reading.
+    # Behind PIPELINE_PHASE_A, which defaults off: with the flag unset this
+    # block costs one boolean check and the payload is byte-identical to what
+    # it is today.
+    if PIPELINE_ENABLED:
+        try:
+            with budget.stage("pipeline"):
+                payload["pipeline"] = run_pipeline_stages(out, q, _window_days())
+        except Exception as e:
+            app.logger.warning("pipeline stages failed for q=%r: %s", q, e)
+            payload["pipeline"] = {"enabled": True, "error": str(e)[:200]}
     # C2 (same defect as the collection pool above): each future has its own
     # timeout, but __exit__ then blocked on whichever stage was still running,
     # so the per-stage budgets bounded nothing either.
