@@ -4324,21 +4324,22 @@ def run_pipeline_stages(platforms, q: str, window_days: int | None = None) -> di
 
 def _run_full_search(q: str, use_cache: bool = True,
                      relevance_floor: float | None = None,
-                     on_phase1=None, window_days: int | None = None) -> dict:
+                     on_phase1=None, window_days: int | None = None,
+                     on_stage=None) -> dict:
     """Wrapper that binds the search window for this request, then runs it."""
     wd = _norm_window(window_days if window_days is not None else DEFAULT_WINDOW_DAYS)
     token = _WINDOW_CV.set(wd)
     try:
         return _run_full_search_inner(q, use_cache=use_cache,
                                       relevance_floor=relevance_floor,
-                                      on_phase1=on_phase1)
+                                      on_phase1=on_phase1, on_stage=on_stage)
     finally:
         _WINDOW_CV.reset(token)
 
 
 def _run_full_search_inner(q: str, use_cache: bool = True,
                            relevance_floor: float | None = None,
-                           on_phase1=None) -> dict:
+                           on_phase1=None, on_stage=None) -> dict:
     """Core search + analysis pipeline. Used by /api/search and watchlist checks.
 
     `relevance_floor` overrides RELEVANCE_MIN for this run; 0 disables the gate
@@ -4350,6 +4351,15 @@ def _run_full_search_inner(q: str, use_cache: bool = True,
     moment collection finishes and before any interpretation starts (P2). It
     receives a dict marked `phase: 1, partial: True`. Passing nothing gives the
     original single-response behaviour exactly.
+
+    `on_stage(name, block)`, if given, is called as each intermediate stage
+    finishes, so a streaming client can render it without waiting for the
+    whole payload. Today the only such stage is "pipeline": claims and their
+    carriers are ready roughly 20-30s before narratives, entities,
+    coordination and the assessment layer are, and an analyst reading claims
+    has no reason to sit in front of a spinner until the slowest stage lands.
+    Same contract as `on_phase1` — a caller that has hung up must not take
+    the search down with it.
     """
     if relevance_floor is None: relevance_floor = RELEVANCE_MIN
     cache_key=f"{q.lower()}|rel={relevance_floor}|w={_window_days()}"; now=time.time()
@@ -4530,9 +4540,14 @@ def _run_full_search_inner(q: str, use_cache: bool = True,
                        # Named explicitly so the client never renders an empty
                        # sentiment split as "0 positive, 0 negative" — it is not
                        # scored yet, which is a different statement.
+                       # "pipeline" is named here when the flag is on so the
+                       # client never renders an unread corpus as "no claims
+                       # found" — nothing has been read yet, which is a
+                       # different statement from nothing being there.
                        "pending": ["languages", "sentiment", "narratives",
                                    "entities", "events", "coordination",
-                                   "propagation", "threat", "risk"],
+                                   "propagation", "threat", "risk"]
+                                  + (["pipeline"] if PIPELINE_ENABLED else []),
                        "timings": dict(budget.timings)})
         except Exception as e:
             # A caller that has hung up must not take the search down — the
@@ -4567,6 +4582,18 @@ def _run_full_search_inner(q: str, use_cache: bool = True,
         except Exception as e:
             app.logger.warning("pipeline stages failed for q=%r: %s", q, e)
             payload["pipeline"] = {"enabled": True, "error": str(e)[:200]}
+        # Flush claims and carriers now, ahead of the six analysis stages
+        # below. This is what keeps the first useful screen inside the 60s
+        # target while every item still gets read: the deadline becomes a
+        # statement about when the analyst can start reading, not about when
+        # the slowest stage finishes.
+        if on_stage is not None:
+            try:
+                on_stage("pipeline", {"pipeline": payload["pipeline"],
+                                      "query": q, "partial": True,
+                                      "timings": dict(budget.timings)})
+            except Exception as e:
+                app.logger.warning("pipeline emit failed for q=%r: %s", q, e)
     # C2 (same defect as the collection pool above): each future has its own
     # timeout, but __exit__ then blocked on whichever stage was still running,
     # so the per-stage budgets bounded nothing either.
@@ -4923,10 +4950,15 @@ def api_search():
 def api_search_stream():
     """Server-sent events: collection first, interpretation second (P2).
 
-    Emits three events:
+    Emits up to four events:
 
         phase1   the corpus — documents, platform mix, relevance report,
                  language split, sentiment. Marked `partial: true`.
+        pipeline claims, their carriers, counter-claims and the noise-gate
+                 report, as soon as stages 2-4 finish and well before the
+                 analysis stages do. Only when PIPELINE_PHASE_A is on; a
+                 client that does not know the event ignores it, which is
+                 what makes this additive rather than a breaking change.
         phase2   the complete payload including narratives, entities, events,
                  coordination, GDELT and the assessment layer.
         error    something failed outright; the connection then closes.
@@ -4972,7 +5004,8 @@ def api_search_stream():
             try:
                 full = _run_full_search(
                     q, relevance_floor=floor, window_days=wd,
-                    on_phase1=lambda p: chan.put(("phase1", p)))
+                    on_phase1=lambda p: chan.put(("phase1", p)),
+                    on_stage=lambda name, p: chan.put((name, p)))
                 chan.put(("phase2", {**full, "phase": 2, "partial": False}))
             except Exception as e:
                 app.logger.exception("unhandled error in /api/search/stream for q=%r", q)
