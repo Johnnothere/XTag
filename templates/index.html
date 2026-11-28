@@ -2225,6 +2225,20 @@ text.tlx{fill:var(--ink3);font-size:11px;font-family:var(--mono);text-anchor:mid
 .cl-note{font-family:inherit;font-size:var(--fs-cap);color:var(--warn);
   line-height:1.6;max-width:68ch;margin-top:6px;}
 .cl-pending{font-size:var(--fs-cap);color:var(--ink3);padding:var(--s3) 0;}
+
+/* ── Cost, diagnostics only ──────────────────────────────────────────────── */
+.ct-wrap{border-top:1px solid var(--line2);padding:var(--s3) 0 0;margin-top:var(--s4);}
+.ct-head{font-size:9px;letter-spacing:.18em;color:var(--ink3);text-transform:uppercase;
+  margin-bottom:8px;}
+.ct-row{display:flex;align-items:baseline;gap:10px;font-family:var(--mono);
+  font-size:10px;color:var(--ink3);line-height:2;}
+.ct-k{min-width:52px;color:var(--ink4);}
+.ct-v{min-width:74px;color:var(--ink);}
+.ct-d{color:var(--ink3);}
+.ct-unknown{color:var(--warn);}
+.ct-est{color:var(--ink4);}
+.ct-warn{font-family:var(--mono);font-size:9.5px;color:var(--warn);line-height:1.7;
+  margin-top:8px;max-width:72ch;}
 </style>
 </head>
 <body>
@@ -3657,6 +3671,60 @@ function xtagDiagOn(){
   return typeof location!=='undefined'&&/[?&]diag=1(?:&|$)/.test(location.search);
 }
 
+/* ── WHAT THIS SEARCH COST ───────────────────────────────────────────────────
+   Diagnostics only, by construction: it is called from the diagnostic branch
+   of renderLimits and nowhere else, because what XTag spends is an internal
+   figure and a client-facing view never shows raw internals.
+
+   Two separate claims, never merged into one number: Claude tokens are
+   MEASURED, from the API's own usage block, and ScrapeBadger credits are
+   ESTIMATED from the per-call table unless the response carried its own
+   figure. A dollar total is withheld entirely — shown as "unpriced" — when a
+   model in play has no price, because a total missing one model's spend is
+   worse than no total at all. */
+function renderCostBlock(data){
+  var c=data.cost; if(!c)return'';
+  var cl=c.claude||{}, v=c.vendor||{};
+  var k=function(n){return n>=1000?(n/1000).toFixed(1)+'k':String(n||0);};
+
+  var money=(cl.usd===null||cl.usd===undefined)
+    ? '<span class="ct-unknown">unpriced</span>'
+    : '$'+Number(cl.usd).toFixed(4);
+  var models=Object.keys(cl.by_model||{});
+
+  var rows='<div class="ct-row"><span class="ct-k">claude</span>'+
+    '<span class="ct-v">'+money+'</span>'+
+    '<span class="ct-d">'+k(cl.input_tokens)+' in · '+k(cl.output_tokens)+' out · '+
+      (cl.calls||0)+' call'+((cl.calls||0)===1?'':'s')+
+      ((cl.failed_calls||0)?' · <span class="ct-unknown">'+cl.failed_calls+' failed</span>':'')+
+      (models.length?' · '+esc(models.join(', ')):'')+'</span></div>';
+
+  rows+='<div class="ct-row"><span class="ct-k">credits</span>'+
+    '<span class="ct-v">'+(v.credits===null||v.credits===undefined
+      ? '<span class="ct-unknown">incomplete</span>' : k(v.credits))+'</span>'+
+    '<span class="ct-d">'+(v.calls||0)+' paid call'+((v.calls||0)===1?'':'s')+
+      (v.credits_estimated?' · <span class="ct-est">per-call estimate, not metered</span>':'')+
+      '</span></div>';
+
+  /* Every way this figure can be wrong, named. A cost report that cannot say
+     what it missed is not a measurement. */
+  var warn=[];
+  if((cl.unpriced_models||[]).length)
+    warn.push('no price configured for '+esc(cl.unpriced_models.join(', '))+
+              ' — its tokens are counted but not costed');
+  if((v.unmetered_endpoints||[]).length)
+    warn.push('no credit cost known for '+esc(v.unmetered_endpoints.join(', ')));
+  var ua=c.unattributed||{};
+  if((ua.claude_calls||0)||(ua.vendor_calls||0))
+    warn.push((ua.claude_calls||0)+' Claude and '+(ua.vendor_calls||0)+
+              ' vendor calls were made outside a metered request since boot — '+
+              'this total is a floor, not a sum');
+
+  return '<div class="ct-wrap"><div class="ct-head">What this search cost '+
+    '<span class="limits-diag">diagnostics</span></div>'+rows+
+    (warn.length?'<div class="ct-warn">'+warn.join('<br>')+'</div>':'')+'</div>';
+}
+
 function renderLimits(data){
   /* Two audiences, one payload. By default this renders a client-facing
      "Confidence & coverage" panel: analytical caveats in the language of
@@ -3692,10 +3760,11 @@ function renderLimits(data){
     if((t.mentions||0)<12){ L.push({t:'The corpus is thin', d:(t.mentions||0)+' on-topic documents is below the volume at which ratio-based scores are stable. Read every figure here as indicative.'}); }
     if(nt&&nt.semantic===false){ L.push({t:'Narratives were grouped on wording, not meaning', d:'No embedding backend is configured, so a claim restated in different words may appear here as two separate narratives.'}); }
     if(rel.noise_ratio>0.65){ L.push({t:'Most of what was collected was off-topic', d:Math.round(rel.noise_ratio*100)+'% was removed by the relevance gate. A high ratio can mean the query is ambiguous as much as that the sources were noisy.'}); }
-    if(!L.length) return '';
+    var cost=renderCostBlock(data);
+    if(!L.length) return cost;
     return '<div class="limits"><div class="limits-head">What would change this assessment <span class="limits-diag">diagnostics</span></div><div class="limits-grid">'+
       L.slice(0,8).map(function(x){ return '<div class="limit"><div class="limit-t">'+esc(x.t)+'</div><div class="limit-d">'+esc(x.d)+'</div></div>'; }).join('')+
-      '</div></div>';
+      '</div></div>'+cost;
   }
 
   // ── CLIENT VIEW — confidence & coverage ───────────────────────────────────

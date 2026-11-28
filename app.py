@@ -53,6 +53,7 @@ import narratives as narr  # P5: persistent narrative identity across observatio
 import intel   # Assessment layer: threat score, risk, audience, inauthenticity
 import relevance  # Query planning + per-document relevance gate (see module docstring)
 import pipeline   # The funnel: stages 2-4 (read, gate, group). Flag-gated, default off
+import costs      # What a search cost: Claude tokens (measured) + vendor credits
 
 app = Flask(__name__)
 
@@ -827,7 +828,7 @@ def enrich_languages(platforms: dict) -> dict:
 
     if by_lang and ANTHROPIC_API_KEY:
         with bounded_pool(4) as ex:
-            futures = [ex.submit(_translate_lang, lang, docs)
+            futures = [_submit_ctx(ex, _translate_lang, lang, docs)
                        for lang, docs in list(by_lang.items())[:5]]
             # one 25s budget for the whole translation pass, not 25s per language
             _drain(futures, TRANSLATE_BUDGET)
@@ -1058,7 +1059,7 @@ def search_reddit(q):
     # velocity and lifecycle stages with nothing recent to measure.
     items, errors = [], []
     with bounded_pool(2) as ex:
-        futs = [ex.submit(_sb_get, "/reddit/search/posts",
+        futs = [_submit_ctx(ex, _sb_get, "/reddit/search/posts",
                           {"q": keyword, "sort": srt, "t": tw, "limit": 100}, "reddit")
                 for srt, tw in (("relevance", _reddit_t()), ("new", _reddit_t()))]
         for f in futs:
@@ -1325,8 +1326,8 @@ def search_sb_twitter(q):
 
     with bounded_pool(8) as ex:
         # Latest stops ~8s early so the day slices still fit inside the budget.
-        f_latest = ex.submit(_x_chain, windowed, "Latest", X_LATEST_PAGES, deadline - 8)
-        f_top = ex.submit(_x_chain, windowed, "Top", X_TOP_PAGES, deadline) if X_TOP_PAGES else None
+        f_latest = _submit_ctx(ex, _x_chain, windowed, "Latest", X_LATEST_PAGES, deadline - 8)
+        f_top = _submit_ctx(ex, _x_chain, windowed, "Top", X_TOP_PAGES, deadline) if X_TOP_PAGES else None
         try:
             latest, err = f_latest.result(timeout=max(1.0, deadline - 8 - time.monotonic() + X_PAGE_TIMEOUT))
         except Exception as e:
@@ -1349,7 +1350,7 @@ def search_sb_twitter(q):
         step = max(1, -(-window_days // X_MAX_SLICES))
         if step > 1:
             slice_days = slice_days[::step]
-        f_slices = [ex.submit(_x_chain,
+        f_slices = [_submit_ctx(ex, _x_chain,
                               f"{query} since:{d.isoformat()} until:{(d + timedelta(days=step)).isoformat()}",
                               "Latest", X_SLICE_PAGES, deadline) for d in slice_days]
         slow_slices = 0
@@ -1441,7 +1442,7 @@ def search_sb_tiktok(q):
                             {"region": TIKTOK_REGION, "count": 50}, "tiktok", timeout=TIKTOK_TIMEOUT)
         return _sb_items(data, "videos", "aweme_list", "item_list") if data else [], err
     with bounded_pool(2) as ex:
-        futs = [ex.submit(_search)] + ([ex.submit(_hashtag)] if is_tag else [])
+        futs = [_submit_ctx(ex, _search)] + ([_submit_ctx(ex, _hashtag)] if is_tag else [])
         for f in futs:
             try: batch, err = f.result(timeout=TIKTOK_TIMEOUT * TIKTOK_PAGES + 5)
             except Exception: batch, err = [], "timed out"
@@ -1465,9 +1466,19 @@ def _sb_get(path, params, platform, timeout=None):
         r = requests.get(f"{SB_BASE}{path}", params=params,
                          headers={"x-api-key":SCRAPEBADGER_KEY}, timeout=timeout or SERPAPI_TIMEOUT)
     except Exception as e: return None, str(e)[:120]
-    if r.status_code >= 400: return None, _sb_error(r.status_code, r.text[:400])
-    try: return r.json(), None
-    except Exception: return None, "bad JSON"
+    # Every paid call is counted, including a refused one: a 402 still means
+    # the request was made, and an error that costs nothing is worth being
+    # able to prove rather than assume.
+    if r.status_code >= 400:
+        costs.scrapebadger(path)
+        return None, _sb_error(r.status_code, r.text[:400])
+    try:
+        body = r.json()
+    except Exception:
+        costs.scrapebadger(path)
+        return None, "bad JSON"
+    costs.scrapebadger(path, body)
+    return body, None
 
 
 def _sb_items(data, *keys):
@@ -2276,7 +2287,7 @@ def search_serpapi(q):
 
     if SCRAPEBADGER_KEY:
         with bounded_pool(len(all_platforms)) as ex:
-            futs = {ex.submit(_sb_site_search, p, SERPAPI_PLATFORM_DOMAINS[p][0], query): p
+            futs = {_submit_ctx(ex, _sb_site_search, p, SERPAPI_PLATFORM_DOMAINS[p][0], query): p
                     for p in all_platforms}
             for f, p in futs.items():
                 try:
@@ -2304,7 +2315,7 @@ def search_serpapi(q):
         except Exception as e:
             return [], str(e)[:120]
     with bounded_pool(len(all_platforms)) as ex:
-        futs = {ex.submit(_one, p): p for p in all_platforms}
+        futs = {_submit_ctx(ex, _one, p): p for p in all_platforms}
         for f, p in futs.items():
             try: docs, err = f.result(timeout=SITE_SEARCH_TIMEOUT + 4)
             except Exception: docs, err = [], "site search timed out"
@@ -2799,13 +2810,23 @@ def _claude_call(prompt, max_tokens=900, timeout=None):
             app.logger.error("Anthropic API %s: %s", r.status_code, msg)
             _set_claude_error(datetime.now(timezone.utc).isoformat(),
                           r.status_code, msg)
+            # A refused call is still a call. Counting it keeps "spent
+            # nothing because Claude was down" distinguishable from "spent
+            # nothing because there was nothing to read".
+            costs.claude(CLAUDE_MODEL, None, failed=True)
             return None
         _set_claude_error()
-        return "".join(b.get("text","") for b in r.json().get("content",[]) if b.get("type")=="text")
+        body = r.json()
+        # The usage block is the only MEASURED cost figure XTag has. It was
+        # being discarded on every call, which is why the cost of a search
+        # could only ever be estimated from a spreadsheet.
+        costs.claude(CLAUDE_MODEL, body.get("usage"))
+        return "".join(b.get("text","") for b in body.get("content",[]) if b.get("type")=="text")
     except Exception as e:
         app.logger.error("Anthropic API call failed: %s", e)
         _set_claude_error(datetime.now(timezone.utc).isoformat(),
                           None, str(e)[:300])
+        costs.claude(CLAUDE_MODEL, None, failed=True)
         return None
 
 
@@ -3433,7 +3454,7 @@ def _sentiment_babelstreet(texts, indices):
     if not BABELSTREET_API_KEY or not indices: return {}
     out = {}
     with bounded_pool(BABEL_WORKERS) as ex:
-        futs = {ex.submit(_babel_one,texts[i]):i for i in indices}
+        futs = {_submit_ctx(ex, _babel_one,texts[i]):i for i in indices}
         try:
             for fut in as_completed(list(futs.keys()),timeout=BABEL_BUDGET):
                 lab = fut.result()
@@ -3541,7 +3562,7 @@ def attach_sentiment(platforms):
 
     if ANTHROPIC_API_KEY:
         with bounded_pool(SENTIMENT_WORKERS) as ex:
-            futs = [ex.submit(_run_lang, lang, idxs) for lang, idxs in chunks]
+            futs = [_submit_ctx(ex, _run_lang, lang, idxs) for lang, idxs in chunks]
             _drain(futs, SENTIMENT_BUDGET)
         if any(x is not None for x in claude_s): engines.append("claude")
 
@@ -4316,10 +4337,11 @@ def run_pipeline_stages(platforms, q: str, window_days: int | None = None) -> di
             db.claims_record(case_id, item_ids, kept)
             cluster_ids = db.clusters_record(case_id, group_out["clusters"])
             db.narratives_record(case_id, group_out["narratives"], cluster_ids)
-            db.case_finish(case_id, "done", {
-                "reading": read_out["stats"], "gate": gate_out["stats"],
-                "grouping": group_out["stats"],
-            })
+            # The case is left `running` here and closed at the end of the
+            # search. Closing it now would record what had been spent by
+            # stage 4 and call it the cost of the search, with the six
+            # analysis stages still to run — a total that is wrong by
+            # construction and would look authoritative.
     except Exception as e:
         app.logger.warning("pipeline persistence failed for q=%r: %s", q, e)
         block["persisted"] = False
@@ -4334,11 +4356,17 @@ def _run_full_search(q: str, use_cache: bool = True,
     """Wrapper that binds the search window for this request, then runs it."""
     wd = _norm_window(window_days if window_days is not None else DEFAULT_WINDOW_DAYS)
     token = _WINDOW_CV.set(wd)
+    # One meter per search, opened here so every collector thread started
+    # below inherits it through _submit_ctx. Opened OUTSIDE the cache check
+    # on purpose: a cache hit costs nothing, and a cost report that counted
+    # it would be reporting a spend that never happened.
+    meter, cost_token = costs.start()
     try:
         return _run_full_search_inner(q, use_cache=use_cache,
                                       relevance_floor=relevance_floor,
                                       on_phase1=on_phase1, on_stage=on_stage)
     finally:
+        costs.stop(cost_token)
         _WINDOW_CV.reset(token)
 
 
@@ -4604,12 +4632,12 @@ def _run_full_search_inner(q: str, use_cache: bool = True,
     # so the per-stage budgets bounded nothing either.
     ex=ThreadPoolExecutor(max_workers=6)
     try:
-        f_narr=ex.submit(extract_narratives_v2,out,q)
-        f_ents=ex.submit(extract_entities,out,q)
-        f_vel=ex.submit(compute_velocity,out)
-        f_coord=ex.submit(detect_coordination,out,q)
-        f_prop=ex.submit(trace_propagation,out)
-        f_evt=ex.submit(extract_real_world_events,out,q)
+        f_narr=_submit_ctx(ex, extract_narratives_v2,out,q)
+        f_ents=_submit_ctx(ex, extract_entities,out,q)
+        f_vel=_submit_ctx(ex, compute_velocity,out)
+        f_coord=_submit_ctx(ex, detect_coordination,out,q)
+        f_prop=_submit_ctx(ex, trace_propagation,out)
+        f_evt=_submit_ctx(ex, extract_real_world_events,out,q)
         # These six run CONCURRENTLY but were collected with a per-future
         # timeout each: 70+70+10+20+10+70 = a 250-second worst case wearing a
         # 70-second label, against `gunicorn --timeout 300`. They now share one
@@ -4906,6 +4934,34 @@ def _run_full_search_inner(q: str, use_cache: bool = True,
     payload["timings"] = dict(sorted(budget.timings.items(),
                                      key=lambda kv: -kv[1]))
     payload["source_timings"] = source_timings
+
+    # What this search cost, beside where its seconds went — for the same
+    # reason. Claude tokens are measured from the API's own usage block;
+    # ScrapeBadger credits are per-call table figures and say so. A model
+    # with no price, or an endpoint with no known credit cost, is reported by
+    # name with a null total rather than folded in as zero.
+    payload["cost"] = costs.current().snapshot() if costs.current() else None
+
+    # Close the case with the FULL cost of the search, now that every stage
+    # has run. `credits` is None when some endpoint had no known price, and
+    # the column takes 0 in that case — so `stats.cost` beside it carries the
+    # unrounded report, including which endpoints were unmetered.
+    _case = ((payload.get("pipeline") or {}).get("case_id")
+             if isinstance(payload.get("pipeline"), dict) else None)
+    if _case:
+        _c = payload["cost"] or {}
+        try:
+            db.case_finish(
+                _case, "done",
+                stats={"reading": (payload["pipeline"].get("reading") or {}),
+                       "gate": (payload["pipeline"].get("gate") or {}),
+                       "grouping": (payload["pipeline"].get("grouping") or {}),
+                       "cost": _c, "timings": payload["timings"]},
+                credits_used=((_c.get("vendor") or {}).get("credits") or 0),
+                tokens_used=((_c.get("claude") or {}).get("input_tokens") or 0)
+                            + ((_c.get("claude") or {}).get("output_tokens") or 0))
+        except Exception as e:
+            app.logger.warning("case_finish failed for %s: %s", _case, e)
     app.logger.info("timings q=%r %s", q, payload["timings"])
 
     _optional = {"gdelt", "academic", "podcasts", "mastodon", "hackernews",
