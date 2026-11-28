@@ -2185,6 +2185,60 @@ text.tlx{fill:var(--ink3);font-size:11px;font-family:var(--mono);text-anchor:mid
   .risk-cell:nth-child(2){border-right:0 !important;}
   .risk-cell:nth-child(-n+2){border-bottom:1px solid var(--line2) !important;}
 }
+
+/* ── Claims first (Phase A) ──────────────────────────────────────────────────
+   The answer sits at the top of the report: what is being claimed, by how
+   many accounts, since when. Sans-serif for the claim itself — it is a human
+   finding; monospace only for the machine data beside it (counts, dates),
+   which is the console's standing rule and the fastest way to tell an
+   assertion from a measurement at a glance. */
+.cl-wrap{padding:0 0 var(--s5);}
+.cl-top{display:flex;align-items:baseline;gap:10px;margin-bottom:var(--s3);}
+.cl-h{font-size:9px;letter-spacing:.18em;color:var(--ink3);text-transform:uppercase;}
+.cl-n{font-size:20px;font-weight:300;letter-spacing:-.03em;color:var(--ink);font-family:var(--mono);}
+.cl-sub{font-size:var(--fs-cap);color:var(--ink3);}
+
+.cl-claim{border-top:1px solid var(--line2);padding:var(--s3) 0;}
+.cl-claim:first-of-type{border-top:0;}
+.cl-text{font-size:var(--fs-sm);line-height:1.55;color:var(--ink);max-width:68ch;}
+.cl-counter .cl-text{color:var(--ink2);}
+.cl-meta{display:flex;flex-wrap:wrap;gap:var(--s3);margin-top:6px;
+  font-family:var(--mono);font-size:9.5px;color:var(--ink3);letter-spacing:.02em;}
+.cl-meta b{font-weight:500;color:var(--ink2);}
+.cl-meta a{color:var(--accent);text-decoration:none;}
+.cl-meta a:hover{text-decoration:underline;}
+
+.cl-narr{margin-bottom:var(--s4);}
+.cl-frame{font-size:var(--fs-sm);line-height:1.5;color:var(--ink);max-width:68ch;}
+.cl-purpose{font-size:var(--fs-cap);color:var(--ink3);margin-top:3px;max-width:68ch;}
+.cl-tag{display:inline-block;font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;
+  text-transform:uppercase;padding:2px 6px;border:1px solid var(--line);
+  color:var(--ink3);margin-right:6px;vertical-align:1px;}
+.cl-tag.counter{color:var(--warn);border-color:var(--warn);}
+
+/* Coverage is never a bare number. Read / removed / unread are three
+   different facts and are shown as three, because "unknown" is its own
+   state and must not read as absence. */
+.cl-gaps{border-top:1px solid var(--line2);padding-top:var(--s3);margin-top:var(--s3);
+  font-family:var(--mono);font-size:9.5px;color:var(--ink3);line-height:1.8;}
+.cl-gaps .u{color:var(--warn);}
+.cl-note{font-family:inherit;font-size:var(--fs-cap);color:var(--warn);
+  line-height:1.6;max-width:68ch;margin-top:6px;}
+.cl-pending{font-size:var(--fs-cap);color:var(--ink3);padding:var(--s3) 0;}
+
+/* ── Cost, diagnostics only ──────────────────────────────────────────────── */
+.ct-wrap{border-top:1px solid var(--line2);padding:var(--s3) 0 0;margin-top:var(--s4);}
+.ct-head{font-size:9px;letter-spacing:.18em;color:var(--ink3);text-transform:uppercase;
+  margin-bottom:8px;}
+.ct-row{display:flex;align-items:baseline;gap:10px;font-family:var(--mono);
+  font-size:10px;color:var(--ink3);line-height:2;}
+.ct-k{min-width:52px;color:var(--ink4);}
+.ct-v{min-width:74px;color:var(--ink);}
+.ct-d{color:var(--ink3);}
+.ct-unknown{color:var(--warn);}
+.ct-est{color:var(--ink4);}
+.ct-warn{font-family:var(--mono);font-size:9.5px;color:var(--warn);line-height:1.7;
+  margin-top:8px;max-width:72ch;}
 </style>
 </head>
 <body>
@@ -2946,7 +3000,7 @@ function searchWindow(){
 }
 (function(){ try{ var v=localStorage.getItem('xtag_win'), el=document.getElementById('win');
   if(v&&el&&el.querySelector('option[value="'+v+'"]'))el.value=v; }catch(_){} })();
-function streamSearch(q,onPhase1,onDone){
+function streamSearch(q,onPhase1,onDone,onPipeline){
   var url='/api/search/stream?q='+encodeURIComponent(q)+'&window='+encodeURIComponent(typeof searchWindow==='function'?searchWindow():'7');
   var opts=searchCtl?{signal:searchCtl.signal}:{};
   var canStream=(typeof ReadableStream!=='undefined'&&typeof TextDecoder!=='undefined');
@@ -2982,6 +3036,10 @@ function streamSearch(q,onPhase1,onDone){
           try{data=JSON.parse(m[2]);}catch(e){continue;}
           if(m[1]==='phase1'){onPhase1(data);}
           else if(m[1]==='phase2'){finished=true;onDone(data);}
+          /* Claims arrive ~20-30s ahead of phase 2. An unknown event must
+             never break the stream, so this is a plain extra branch: a build
+             without the handler simply ignores the frame. */
+          else if(m[1]==='pipeline'){if(onPipeline)onPipeline(data);}
           else if(m[1]==='error'){throw new Error(data.error||'search failed');}
         }
         return pump();
@@ -3009,7 +3067,13 @@ function reportPending(data){
   var kept=t.mentions||0, dropped=r.dropped||0;
   var srcs=Object.keys(data.platforms||{}).filter(function(k){
     return ((data.platforms[k]||{}).results||[]).length;}).length;
+  /* Claims are final the moment stages 2-4 finish, so they sit ABOVE the
+     pending notice rather than behind it: an analyst can start reading the
+     answer while the assessment layer is still running. Everything below
+     still says plainly that it is not final. */
+  var claims=data.pipeline?renderClaimsBlock(data.pipeline):'';
   $('report').innerHTML=
+    (claims?'<div class="report-query">'+esc(data.query||'')+'</div>'+claims:'')+
     '<div class="rp-pending">'+
       '<div class="rp-pending-head">'+
         '<span class="rp-spin" aria-hidden="true"></span>'+
@@ -3075,6 +3139,22 @@ function doSearch(){
     renderGrid(allItems());
     reportPending(data);
   }
+  /* Claims land before the analysis stages do. Merge them into the phase-1
+     payload already on screen and redraw the report, so the analyst reads
+     the answer while coordination, entities and the assessment are still
+     running. `lastData` is the live payload throughout, so phase 2 arriving
+     later simply replaces it with the complete one. */
+  function onPipeline(data){
+    if(seq!==searchSeq)return;
+    if(!lastData||!data||!data.pipeline)return;
+    lastData.pipeline=data.pipeline;
+    partialCase(caseId,lastData);
+    /* reportPending, NOT renderReport: the analysis stages have not run, and
+       drawing the full report now would present an empty threat score and no
+       narratives as though they were findings. The claims are final; the rest
+       is still pending, and the screen has to keep saying so. */
+    reportPending(lastData);
+  }
   function onComplete(data){
     if(seq!==searchSeq)return;
     hideLoader();lastData=data;
@@ -3083,7 +3163,7 @@ function doSearch(){
     renderGrid(allItems());
     requestBrief(data,caseId);
   }
-  streamSearch(q,onPhase1,onComplete)
+  streamSearch(q,onPhase1,onComplete,onPipeline)
     .catch(function(e){
       if(seq!==searchSeq)return;
       if(e&&e.name==='AbortError')return;
@@ -3591,6 +3671,60 @@ function xtagDiagOn(){
   return typeof location!=='undefined'&&/[?&]diag=1(?:&|$)/.test(location.search);
 }
 
+/* ── WHAT THIS SEARCH COST ───────────────────────────────────────────────────
+   Diagnostics only, by construction: it is called from the diagnostic branch
+   of renderLimits and nowhere else, because what XTag spends is an internal
+   figure and a client-facing view never shows raw internals.
+
+   Two separate claims, never merged into one number: Claude tokens are
+   MEASURED, from the API's own usage block, and ScrapeBadger credits are
+   ESTIMATED from the per-call table unless the response carried its own
+   figure. A dollar total is withheld entirely — shown as "unpriced" — when a
+   model in play has no price, because a total missing one model's spend is
+   worse than no total at all. */
+function renderCostBlock(data){
+  var c=data.cost; if(!c)return'';
+  var cl=c.claude||{}, v=c.vendor||{};
+  var k=function(n){return n>=1000?(n/1000).toFixed(1)+'k':String(n||0);};
+
+  var money=(cl.usd===null||cl.usd===undefined)
+    ? '<span class="ct-unknown">unpriced</span>'
+    : '$'+Number(cl.usd).toFixed(4);
+  var models=Object.keys(cl.by_model||{});
+
+  var rows='<div class="ct-row"><span class="ct-k">claude</span>'+
+    '<span class="ct-v">'+money+'</span>'+
+    '<span class="ct-d">'+k(cl.input_tokens)+' in · '+k(cl.output_tokens)+' out · '+
+      (cl.calls||0)+' call'+((cl.calls||0)===1?'':'s')+
+      ((cl.failed_calls||0)?' · <span class="ct-unknown">'+cl.failed_calls+' failed</span>':'')+
+      (models.length?' · '+esc(models.join(', ')):'')+'</span></div>';
+
+  rows+='<div class="ct-row"><span class="ct-k">credits</span>'+
+    '<span class="ct-v">'+(v.credits===null||v.credits===undefined
+      ? '<span class="ct-unknown">incomplete</span>' : k(v.credits))+'</span>'+
+    '<span class="ct-d">'+(v.calls||0)+' paid call'+((v.calls||0)===1?'':'s')+
+      (v.credits_estimated?' · <span class="ct-est">per-call estimate, not metered</span>':'')+
+      '</span></div>';
+
+  /* Every way this figure can be wrong, named. A cost report that cannot say
+     what it missed is not a measurement. */
+  var warn=[];
+  if((cl.unpriced_models||[]).length)
+    warn.push('no price configured for '+esc(cl.unpriced_models.join(', '))+
+              ' — its tokens are counted but not costed');
+  if((v.unmetered_endpoints||[]).length)
+    warn.push('no credit cost known for '+esc(v.unmetered_endpoints.join(', ')));
+  var ua=c.unattributed||{};
+  if((ua.claude_calls||0)||(ua.vendor_calls||0))
+    warn.push((ua.claude_calls||0)+' Claude and '+(ua.vendor_calls||0)+
+              ' vendor calls were made outside a metered request since boot — '+
+              'this total is a floor, not a sum');
+
+  return '<div class="ct-wrap"><div class="ct-head">What this search cost '+
+    '<span class="limits-diag">diagnostics</span></div>'+rows+
+    (warn.length?'<div class="ct-warn">'+warn.join('<br>')+'</div>':'')+'</div>';
+}
+
 function renderLimits(data){
   /* Two audiences, one payload. By default this renders a client-facing
      "Confidence & coverage" panel: analytical caveats in the language of
@@ -3626,10 +3760,11 @@ function renderLimits(data){
     if((t.mentions||0)<12){ L.push({t:'The corpus is thin', d:(t.mentions||0)+' on-topic documents is below the volume at which ratio-based scores are stable. Read every figure here as indicative.'}); }
     if(nt&&nt.semantic===false){ L.push({t:'Narratives were grouped on wording, not meaning', d:'No embedding backend is configured, so a claim restated in different words may appear here as two separate narratives.'}); }
     if(rel.noise_ratio>0.65){ L.push({t:'Most of what was collected was off-topic', d:Math.round(rel.noise_ratio*100)+'% was removed by the relevance gate. A high ratio can mean the query is ambiguous as much as that the sources were noisy.'}); }
-    if(!L.length) return '';
+    var cost=renderCostBlock(data);
+    if(!L.length) return cost;
     return '<div class="limits"><div class="limits-head">What would change this assessment <span class="limits-diag">diagnostics</span></div><div class="limits-grid">'+
       L.slice(0,8).map(function(x){ return '<div class="limit"><div class="limit-t">'+esc(x.t)+'</div><div class="limit-d">'+esc(x.d)+'</div></div>'; }).join('')+
-      '</div></div>';
+      '</div></div>'+cost;
   }
 
   // ── CLIENT VIEW — confidence & coverage ───────────────────────────────────
@@ -3851,6 +3986,118 @@ function renderThreatBlock(data){
    would replace one invisible failure (noise scored as evidence) with another
    (evidence deleted without trace), so what was dropped and why is a first-class
    panel, not a debug flag. */
+/* ── CLAIMS FIRST (Phase A) ──────────────────────────────────────────────────
+   The Scan report opens with what is being claimed and who is carrying it,
+   not with how many posts there were and what percentage felt negative.
+   "81% negative on a war topic" is a statistic about a corpus; "these four
+   accounts first carried this assertion on 2 November" is a finding, and
+   only the second one can be acted on or argued with.
+
+   Every claim here links to the items it rests on. A cluster with no
+   carriers does not render — a finding with nothing under it is exactly the
+   failure this layer exists to end. */
+function renderClaimsBlock(p){
+  if(!p||!p.enabled)return'';
+  if(p.error)return '<div class="cl-wrap"><div class="cl-top"><span class="cl-h">Claims</span></div>'+
+    '<div class="cl-note">The reading layer failed on this search: '+esc(p.error)+
+    '. Nothing below has been read, which is not the same as nothing being there.</div></div>';
+
+  var rd=p.reading||{},g=p.gate||{},gr=p.grouping||{};
+  var clusters=(p.claim_clusters||[]).filter(function(c){return c.reportable;});
+  var narrs=p.narratives||[];
+  var byN={};(p.claim_clusters||[]).forEach(function(c){byN[c.n]=c;});
+
+  /* Which items back this claim. The count is the evidence; the link is the
+     receipt. Both, or the cluster is not shown at all. */
+  function carriers(c){
+    var ids=c.item_ids||[];
+    if(!ids.length)return'';
+    return '<span><b>'+(c.author_count||0)+'</b> accounts</span>'+
+           '<span><b>'+(c.claim_count||0)+'</b> claims</span>'+
+           (c.first_seen_at
+             ? '<span>first seen here '+esc(String(c.first_seen_at).slice(0,10))+'</span>'
+             : '<span class="u">first seen — unknown</span>')+
+           '<span><b>'+ids.length+'</b> items</span>';
+  }
+
+  function claimRow(c,isCounter){
+    if(!(c.item_ids||[]).length)return'';
+    return '<div class="cl-claim'+(isCounter?' cl-counter':'')+'">'+
+      '<div class="cl-text">'+(isCounter?'<span class="cl-tag counter">counter</span>':'')+
+        esc(c.canonical_text||'')+'</div>'+
+      '<div class="cl-meta">'+carriers(c)+'</div></div>';
+  }
+
+  var html='<div class="cl-wrap">';
+  html+='<div class="cl-top"><span class="cl-h">What is being claimed</span>'+
+    '<span class="cl-n">'+clusters.length+'</span>'+
+    '<span class="cl-sub">claim'+(clusters.length===1?'':'s')+
+      ', from '+(rd.read||0)+' of '+(rd.items||0)+' items read</span></div>';
+
+  if(!clusters.length){
+    html+='<div class="cl-pending">No claim reached the reporting floor '+
+      '('+(gr.clusters||0)+' cluster'+((gr.clusters||0)===1?'':'s')+' found, none with '+
+      'enough independent carriers). That is a statement about this corpus, '+
+      'not a finding about the subject.</div>';
+  }
+
+  /* Narratives group the claims; the claims carry the evidence. Narratives
+     first so the report reads top-down, counter-narratives in their own
+     section rather than averaged into what they argue against. */
+  var counterIds={};
+  narrs.forEach(function(n){if(n.is_counter)(n.clusters||[]).forEach(function(i){counterIds[i]=1;});});
+
+  narrs.filter(function(n){return !n.is_counter;}).forEach(function(n){
+    html+='<div class="cl-narr"><div class="cl-frame">'+esc(n.frame||'')+'</div>'+
+      (n.purpose?'<div class="cl-purpose">Purpose: '+esc(n.purpose)+'</div>':'')+'</div>';
+    (n.clusters||[]).forEach(function(i){if(byN[i])html+=claimRow(byN[i],false);});
+  });
+
+  var loose=clusters.filter(function(c){
+    return !narrs.some(function(n){return (n.clusters||[]).indexOf(c.n)>=0;});
+  });
+  loose.forEach(function(c){html+=claimRow(c,false);});
+
+  var counters=clusters.filter(function(c){return counterIds[c.n];});
+  if(counters.length){
+    html+='<div class="cl-top" style="margin-top:var(--s4)">'+
+      '<span class="cl-h">Counter-claims</span></div>';
+    counters.forEach(function(c){html+=claimRow(c,true);});
+  }
+
+  /* The gaps, next to the findings rather than buried. An analyst who cannot
+     see what was removed cannot judge what remains. */
+  var removed=g.removed_by_reason||{};
+  var reasons=Object.keys(removed).map(function(k){
+    return removed[k]+' '+esc(k);
+  }).join(' · ');
+  html+='<div class="cl-gaps">'+
+    '<div>read <b>'+(rd.read||0)+'</b> of <b>'+(rd.items||0)+'</b>'+
+      ((rd.skipped||0)?' · <span class="u">'+rd.skipped+' beyond the scan cap, not read</span>':'')+
+      ((rd.failed||0)?' · <span class="u">'+rd.failed+' could not be read</span>':'')+'</div>'+
+    '<div>kept <b>'+(g.kept||0)+'</b> · removed <b>'+(g.removed||0)+'</b>'+
+      (reasons?' ('+reasons+')':'')+
+      ((g.unread||0)?' · <span class="u">'+g.unread+' unread</span>':'')+'</div>'+
+    '<div>'+(gr.clusters||0)+' clusters, '+(gr.reportable||0)+' above the reporting floor'+
+      '</div>'+
+    (rd.prompt_version||p.prompt_version
+      ? '<div>read by '+esc(p.model||'unknown model')+' · prompt '+esc(p.prompt_version||'')+'</div>'
+      : '')+
+    (gr.semantic===false&&gr.note
+      ? '<div class="cl-note">'+esc(gr.note)+'</div>'
+      : '')+
+  '</div>';
+
+  html+=xp('Everything collected, including what was removed','ti-archive',
+    '<div class="xp-why">Nothing is deleted. Every item above is stored with its '+
+    'reading and, where it was removed, the reason — '+(g.removed||0)+' removed and '+
+    (g.unread||0)+' unread out of '+(g.items||0)+' collected. '+
+    (p.case_id?'Case <b>'+esc(p.case_id)+'</b>.':'This search was not saved as a case.')+
+    '</div>');
+
+  return html+'</div>';
+}
+
 function renderRelevanceBlock(data){
   var r=data.relevance||{};
   if(!r.enabled){
@@ -4907,6 +5154,13 @@ function renderReport(data){
 
   // Query bubble
   html+='<div class="report-query">'+esc(data.query)+'</div>';
+
+  // Claims first. Above the corpus meter, the sentiment split and the post
+  // grid on purpose: the answer, then the evidence for it, then the raw
+  // detail. The block renders only when the reading layer ran — with
+  // PIPELINE_PHASE_A off there is no `pipeline` key and the report below is
+  // byte-for-byte what it was before.
+  if(data.pipeline)html+=renderClaimsBlock(data.pipeline);
 
   // A restored case is a record, not a live reading. Say when it was taken and
   // offer the re-run, because the difference matters for anything time-sensitive.

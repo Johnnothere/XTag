@@ -573,3 +573,195 @@ def access_request_set_status(req_id: str, status: str, note: str | None = None)
     return _req("PATCH", f"access_requests?id=eq.{req_id}",
                 json=payload,
                 extra_headers={"Prefer": "return=minimal"}) is not None
+
+
+# ── Funnel cases (Phase A: stages 2–4) ───────────────────────────────────────
+# A Scan used to be a request that evaporated. A case gives it a row, so the
+# work can be re-opened, costed, and re-run from a stage. Every function here
+# follows the module's first rule: if the DB is unconfigured or unreachable,
+# the caller gets None and the search carries on exactly as it does today.
+# Persistence is an upgrade, never a dependency.
+
+def case_create(query: str, mode: str = "scan", window_days: int | None = None,
+                protected_subject: str | None = None) -> str | None:
+    """Open a case. Returns its id, or None if the DB didn't answer."""
+    rows = _req("POST", "cases", json={
+        "query": query,
+        "mode": mode,
+        "window_days": window_days,
+        "protected_subject": protected_subject,
+        "status": "running",
+    }, extra_headers={"Prefer": "return=representation"})
+    return (rows[0].get("id") if rows else None)
+
+
+def case_finish(case_id: str, status: str = "done", stats: dict | None = None,
+                credits_used: int = 0, tokens_used: int = 0) -> bool:
+    """Close a case with its outcome and what it cost."""
+    cid = _pk(case_id)
+    if not cid:
+        return False
+    return _req("PATCH", f"cases?id=eq.{cid}", json={
+        "status": status,
+        "stats": stats or {},
+        "credits_used": int(credits_used or 0),
+        "tokens_used": int(tokens_used or 0),
+        "finished_at": _qts(),
+    }, extra_headers={"Prefer": "return=minimal"}) is not None
+
+
+def items_record(case_id: str, docs: list[dict]) -> dict | None:
+    """Store every collected document, the ones the gate will remove included.
+
+    This is the evidence locker. `content_hash` is unique per case, so a
+    re-run upserts rather than doubling the corpus. Returns {doc_id: row_id}
+    so readings and claims can be tied back to their items.
+    """
+    cid = _pk(case_id)
+    if not cid or not docs:
+        return None
+    payload = []
+    for d in docs:
+        payload.append({
+            "case_id": cid,
+            "platform": d.get("platform") or "unknown",
+            "url": d.get("url") or None,
+            "account_id": (d.get("author_url") or d.get("author") or None),
+            "author": d.get("author") or None,
+            "posted_at": d.get("timestamp") or None,
+            "lang": d.get("language") or None,
+            "text": ((d.get("title") or "") + "\n" + (d.get("excerpt") or "")).strip() or None,
+            "engagement": int(d.get("engagement") or 0),
+            "raw": d.get("_raw") or {},
+            # make_doc already hashes the url; reuse it rather than invent a
+            # second identity for the same document.
+            "content_hash": d.get("id") or "",
+        })
+    rows = _req("POST", "items",
+                json=payload,
+                extra_headers={"Prefer": "return=representation,resolution=merge-duplicates"})
+    if rows is None:
+        return None
+    return {r.get("content_hash"): r.get("id") for r in rows if r.get("content_hash")}
+
+
+def readings_record(case_id: str, item_ids: dict, readings: dict,
+                    verdicts: dict | None = None,
+                    model: str | None = None,
+                    prompt_version: str | None = None) -> bool:
+    """Store stage 2 readings with the stage 3 verdict alongside each.
+
+    `model` and `prompt_version` go on every row: when a prompt changes, old
+    readings stay attributable instead of quietly becoming comparable to new
+    ones.
+    """
+    cid = _pk(case_id)
+    if not cid or not readings:
+        return False
+    verdicts = verdicts or {}
+    payload = []
+    for doc_id, r in readings.items():
+        row_id = item_ids.get(doc_id)
+        if not row_id:
+            continue
+        v = verdicts.get(doc_id) or {}
+        payload.append({
+            "item_id": row_id,
+            "case_id": cid,
+            "item_type": r.get("item_type"),
+            "stance": r.get("stance"),
+            "techniques": r.get("techniques") or [],
+            "hook": r.get("hook"),
+            "call_to_action": r.get("call_to_action"),
+            "audience": r.get("audience"),
+            "model": model,
+            "prompt_version": prompt_version,
+            "read_error": r.get("read_error"),
+            "gate_verdict": v.get("verdict"),
+            "gate_reason": v.get("reason"),
+        })
+    if not payload:
+        return False
+    return _req("POST", "item_readings", json=payload,
+                extra_headers={"Prefer": "return=minimal,resolution=merge-duplicates"}
+                ) is not None
+
+
+def claims_record(case_id: str, item_ids: dict, claims: list[dict],
+                  vectors: list | None = None) -> list[str] | None:
+    """Store atomic claims, with their embeddings when there are any.
+
+    Returns the new row ids in the order given, so clusters can be attached
+    to them afterwards.
+    """
+    cid = _pk(case_id)
+    if not cid or not claims:
+        return None
+    payload = []
+    for i, c in enumerate(claims):
+        row_id = item_ids.get(c.get("item_id"))
+        if not row_id:
+            continue
+        row = {
+            "item_id": row_id,
+            "case_id": cid,
+            "actor": c.get("actor"),
+            "action": c.get("action"),
+            "target": c.get("target"),
+            "text": c.get("text") or "",
+            "lang": c.get("lang"),
+        }
+        if vectors and i < len(vectors) and vectors[i]:
+            row["embedding"] = list(vectors[i])
+        payload.append(row)
+    if not payload:
+        return None
+    rows = _req("POST", "claims", json=payload,
+                extra_headers={"Prefer": "return=representation"})
+    return [r.get("id") for r in rows] if rows else None
+
+
+def clusters_record(case_id: str, clusters: list[dict]) -> list[str] | None:
+    """Store claim clusters, those below the reporting floor included.
+
+    The floor is a reporting decision, not a data one: a cluster under it is
+    stored with `reportable` false and the reason, so the number behind
+    "below the reporting floor" can always be inspected.
+    """
+    cid = _pk(case_id)
+    if not cid or not clusters:
+        return None
+    rows = _req("POST", "claim_clusters", json=[{
+        "case_id": cid,
+        "canonical_text": c.get("canonical_text") or "",
+        "claim_count": int(c.get("claim_count") or 0),
+        "author_count": int(c.get("author_count") or 0),
+        "first_seen_at": c.get("first_seen_at"),
+        "reportable": bool(c.get("reportable")),
+        "floor_reason": c.get("floor_reason"),
+    } for c in clusters], extra_headers={"Prefer": "return=representation"})
+    return [r.get("id") for r in rows] if rows else None
+
+
+def narratives_record(case_id: str, narratives: list[dict],
+                      cluster_ids: list[str] | None = None) -> bool:
+    """Store stage 4 narratives. Counter-narratives keep their own flag.
+
+    `cluster_ids` maps a narrative's cluster numbers to stored cluster rows;
+    without it the numbers are stored as given, which is still traceable
+    within the case.
+    """
+    cid = _pk(case_id)
+    if not cid or not narratives:
+        return False
+    def _ids(ns):
+        if not cluster_ids:
+            return list(ns)
+        return [cluster_ids[n] for n in ns if isinstance(n, int) and n < len(cluster_ids)]
+    return _req("POST", "narratives", json=[{
+        "case_id": cid,
+        "frame": n.get("frame") or "",
+        "purpose": n.get("purpose"),
+        "cluster_ids": _ids(n.get("clusters") or []),
+        "is_counter": bool(n.get("is_counter")),
+    } for n in narratives], extra_headers={"Prefer": "return=minimal"}) is not None

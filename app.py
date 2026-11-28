@@ -52,6 +52,8 @@ import embeddings          # Semantic backend for claim clustering (optional)
 import narratives as narr  # P5: persistent narrative identity across observations
 import intel   # Assessment layer: threat score, risk, audience, inauthenticity
 import relevance  # Query planning + per-document relevance gate (see module docstring)
+import pipeline   # The funnel: stages 2-4 (read, gate, group). Flag-gated, default off
+import costs      # What a search cost: Claude tokens (measured) + vendor credits
 
 app = Flask(__name__)
 
@@ -248,6 +250,20 @@ TIKTOK_REGION = os.environ.get("TIKTOK_REGION", "US").strip() or "US"
 # rule nobody can inspect is a worse failure than the noise it removes.
 RELEVANCE_AUDIT_SAMPLE = int(os.environ.get("RELEVANCE_AUDIT_SAMPLE", "20"))
 SENTIMENT_ENABLED = bool(ANTHROPIC_API_KEY or BABELSTREET_API_KEY)
+
+# ── The funnel: stages 2-4 (Phase A) ─────────────────────────────────────────
+# Off by default, as every new feature is until it has been approved against
+# real output. With it on, every in-window document is read in full before
+# anything is said about the corpus: see pipeline/read.py.
+#
+# PIPELINE_SCAN_MAX_ITEMS caps what a live Scan reads. Reading ~600 items adds
+# 20-27s to a 42-50s search, which breaches the 60s target, so a Scan reads the
+# cap in engagement order and REPORTS the remainder as unread rather than
+# pretending the corpus was smaller. Investigate mode (Phase C) lifts the cap.
+PIPELINE_ENABLED = os.environ.get("PIPELINE_PHASE_A", "0").strip().lower() in ("1", "true", "yes", "on")
+PIPELINE_SCAN_MAX_ITEMS = int(os.environ.get("PIPELINE_SCAN_MAX_ITEMS", "400"))
+PIPELINE_TIMEOUT = int(os.environ.get("PIPELINE_TIMEOUT", "40"))
+
 USER_AGENT  = "web:xtag:2.0 (narrative-intelligence)"
 BROWSER_UA  = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
                "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15")
@@ -812,7 +828,7 @@ def enrich_languages(platforms: dict) -> dict:
 
     if by_lang and ANTHROPIC_API_KEY:
         with bounded_pool(4) as ex:
-            futures = [ex.submit(_translate_lang, lang, docs)
+            futures = [_submit_ctx(ex, _translate_lang, lang, docs)
                        for lang, docs in list(by_lang.items())[:5]]
             # one 25s budget for the whole translation pass, not 25s per language
             _drain(futures, TRANSLATE_BUDGET)
@@ -1043,7 +1059,7 @@ def search_reddit(q):
     # velocity and lifecycle stages with nothing recent to measure.
     items, errors = [], []
     with bounded_pool(2) as ex:
-        futs = [ex.submit(_sb_get, "/reddit/search/posts",
+        futs = [_submit_ctx(ex, _sb_get, "/reddit/search/posts",
                           {"q": keyword, "sort": srt, "t": tw, "limit": 100}, "reddit")
                 for srt, tw in (("relevance", _reddit_t()), ("new", _reddit_t()))]
         for f in futs:
@@ -1310,8 +1326,8 @@ def search_sb_twitter(q):
 
     with bounded_pool(8) as ex:
         # Latest stops ~8s early so the day slices still fit inside the budget.
-        f_latest = ex.submit(_x_chain, windowed, "Latest", X_LATEST_PAGES, deadline - 8)
-        f_top = ex.submit(_x_chain, windowed, "Top", X_TOP_PAGES, deadline) if X_TOP_PAGES else None
+        f_latest = _submit_ctx(ex, _x_chain, windowed, "Latest", X_LATEST_PAGES, deadline - 8)
+        f_top = _submit_ctx(ex, _x_chain, windowed, "Top", X_TOP_PAGES, deadline) if X_TOP_PAGES else None
         try:
             latest, err = f_latest.result(timeout=max(1.0, deadline - 8 - time.monotonic() + X_PAGE_TIMEOUT))
         except Exception as e:
@@ -1334,7 +1350,7 @@ def search_sb_twitter(q):
         step = max(1, -(-window_days // X_MAX_SLICES))
         if step > 1:
             slice_days = slice_days[::step]
-        f_slices = [ex.submit(_x_chain,
+        f_slices = [_submit_ctx(ex, _x_chain,
                               f"{query} since:{d.isoformat()} until:{(d + timedelta(days=step)).isoformat()}",
                               "Latest", X_SLICE_PAGES, deadline) for d in slice_days]
         slow_slices = 0
@@ -1426,7 +1442,7 @@ def search_sb_tiktok(q):
                             {"region": TIKTOK_REGION, "count": 50}, "tiktok", timeout=TIKTOK_TIMEOUT)
         return _sb_items(data, "videos", "aweme_list", "item_list") if data else [], err
     with bounded_pool(2) as ex:
-        futs = [ex.submit(_search)] + ([ex.submit(_hashtag)] if is_tag else [])
+        futs = [_submit_ctx(ex, _search)] + ([_submit_ctx(ex, _hashtag)] if is_tag else [])
         for f in futs:
             try: batch, err = f.result(timeout=TIKTOK_TIMEOUT * TIKTOK_PAGES + 5)
             except Exception: batch, err = [], "timed out"
@@ -1450,9 +1466,19 @@ def _sb_get(path, params, platform, timeout=None):
         r = requests.get(f"{SB_BASE}{path}", params=params,
                          headers={"x-api-key":SCRAPEBADGER_KEY}, timeout=timeout or SERPAPI_TIMEOUT)
     except Exception as e: return None, str(e)[:120]
-    if r.status_code >= 400: return None, _sb_error(r.status_code, r.text[:400])
-    try: return r.json(), None
-    except Exception: return None, "bad JSON"
+    # Every paid call is counted, including a refused one: a 402 still means
+    # the request was made, and an error that costs nothing is worth being
+    # able to prove rather than assume.
+    if r.status_code >= 400:
+        costs.scrapebadger(path)
+        return None, _sb_error(r.status_code, r.text[:400])
+    try:
+        body = r.json()
+    except Exception:
+        costs.scrapebadger(path)
+        return None, "bad JSON"
+    costs.scrapebadger(path, body)
+    return body, None
 
 
 def _sb_items(data, *keys):
@@ -2261,7 +2287,7 @@ def search_serpapi(q):
 
     if SCRAPEBADGER_KEY:
         with bounded_pool(len(all_platforms)) as ex:
-            futs = {ex.submit(_sb_site_search, p, SERPAPI_PLATFORM_DOMAINS[p][0], query): p
+            futs = {_submit_ctx(ex, _sb_site_search, p, SERPAPI_PLATFORM_DOMAINS[p][0], query): p
                     for p in all_platforms}
             for f, p in futs.items():
                 try:
@@ -2289,7 +2315,7 @@ def search_serpapi(q):
         except Exception as e:
             return [], str(e)[:120]
     with bounded_pool(len(all_platforms)) as ex:
-        futs = {ex.submit(_one, p): p for p in all_platforms}
+        futs = {_submit_ctx(ex, _one, p): p for p in all_platforms}
         for f, p in futs.items():
             try: docs, err = f.result(timeout=SITE_SEARCH_TIMEOUT + 4)
             except Exception: docs, err = [], "site search timed out"
@@ -2784,13 +2810,23 @@ def _claude_call(prompt, max_tokens=900, timeout=None):
             app.logger.error("Anthropic API %s: %s", r.status_code, msg)
             _set_claude_error(datetime.now(timezone.utc).isoformat(),
                           r.status_code, msg)
+            # A refused call is still a call. Counting it keeps "spent
+            # nothing because Claude was down" distinguishable from "spent
+            # nothing because there was nothing to read".
+            costs.claude(CLAUDE_MODEL, None, failed=True)
             return None
         _set_claude_error()
-        return "".join(b.get("text","") for b in r.json().get("content",[]) if b.get("type")=="text")
+        body = r.json()
+        # The usage block is the only MEASURED cost figure XTag has. It was
+        # being discarded on every call, which is why the cost of a search
+        # could only ever be estimated from a spreadsheet.
+        costs.claude(CLAUDE_MODEL, body.get("usage"))
+        return "".join(b.get("text","") for b in body.get("content",[]) if b.get("type")=="text")
     except Exception as e:
         app.logger.error("Anthropic API call failed: %s", e)
         _set_claude_error(datetime.now(timezone.utc).isoformat(),
                           None, str(e)[:300])
+        costs.claude(CLAUDE_MODEL, None, failed=True)
         return None
 
 
@@ -3418,7 +3454,7 @@ def _sentiment_babelstreet(texts, indices):
     if not BABELSTREET_API_KEY or not indices: return {}
     out = {}
     with bounded_pool(BABEL_WORKERS) as ex:
-        futs = {ex.submit(_babel_one,texts[i]):i for i in indices}
+        futs = {_submit_ctx(ex, _babel_one,texts[i]):i for i in indices}
         try:
             for fut in as_completed(list(futs.keys()),timeout=BABEL_BUDGET):
                 lab = fut.result()
@@ -3526,7 +3562,7 @@ def attach_sentiment(platforms):
 
     if ANTHROPIC_API_KEY:
         with bounded_pool(SENTIMENT_WORKERS) as ex:
-            futs = [ex.submit(_run_lang, lang, idxs) for lang, idxs in chunks]
+            futs = [_submit_ctx(ex, _run_lang, lang, idxs) for lang, idxs in chunks]
             _drain(futs, SENTIMENT_BUDGET)
         if any(x is not None for x in claude_s): engines.append("claude")
 
@@ -4220,23 +4256,123 @@ class _Budget:
             self.record(name, time.monotonic() - t)
 
 
+def run_pipeline_stages(platforms, q: str, window_days: int | None = None) -> dict:
+    """Stages 2-4: read every item, gate the noise, group the claims.
+
+    Returns the block that goes under payload["pipeline"]. A NEW key on
+    purpose: `narratives` in the payload already means the old topic
+    headings, and silently changing what an existing field means would
+    break the current console the moment this flag goes on. The old fields
+    keep their meaning until the UI moves in Phase D.
+
+    Never raises. Every failure path returns a block that says what did not
+    happen, because a stage that fails quietly is indistinguishable from a
+    corpus with nothing in it.
+    """
+    docs = [d for g in (platforms or {}).values() for d in (g.get("results") or [])]
+    if not docs:
+        return {"enabled": True, "stages": {}, "error": "no documents to read"}
+
+    # Engagement order, so a capped Scan reads what carried furthest rather
+    # than whatever the collectors happened to return first.
+    docs.sort(key=lambda d: -(d.get("engagement") or 0))
+
+    def _submit(fn, items):
+        items = list(items)
+        if len(items) <= 1:
+            return [fn(i) for i in items]
+        ex = ThreadPoolExecutor(max_workers=min(8, len(items)))
+        try:
+            return list(ex.map(fn, items))
+        finally:
+            # Same defect as C2 elsewhere in this file: a plain `with` block
+            # waits on every straggler at __exit__, so the timeout bounds
+            # nothing. Return on time; abandoned batches are counted as
+            # failures by read.run, not silently dropped.
+            ex.shutdown(wait=False, cancel_futures=True)
+
+    read_out = pipeline.read.run(
+        docs, q,
+        call=_claude_call, parse=_parse_claude_json,
+        fence=_wrap_documents, safe_query=_safe_query,
+        model=CLAUDE_MODEL, max_items=PIPELINE_SCAN_MAX_ITEMS,
+        timeout=PIPELINE_TIMEOUT, submit=_submit,
+        log=app.logger.warning,
+    )
+    pipeline.read.apply_to_docs(docs, read_out["readings"])
+
+    gate_out = pipeline.gate.run(docs, read_out["readings"], read_out["claims"],
+                                 log=app.logger.info)
+    kept = pipeline.gate.kept_claims(read_out["claims"], gate_out["verdicts"])
+
+    group_out = pipeline.group.run(
+        kept, embed=embeddings.embed, cosine=embeddings.cosine,
+        call=_claude_call, parse=_parse_claude_json, log=app.logger.info,
+    )
+
+    block = {
+        "enabled": True,
+        "prompt_version": read_out["prompt_version"],
+        "model": read_out["model"],
+        "reading": read_out["stats"],
+        "gate": gate_out["stats"],
+        "grouping": group_out["stats"],
+        "claims": kept,
+        "claim_clusters": group_out["clusters"],
+        "narratives": group_out["narratives"],
+        "errors": read_out["errors"] + group_out["errors"],
+    }
+
+    # Persistence is an upgrade, never a dependency: if Supabase is
+    # unconfigured or down, the Scan still answers and the block still
+    # renders — it just has no case id behind it.
+    try:
+        case_id = db.case_create(q, mode="scan", window_days=window_days)
+        if case_id:
+            block["case_id"] = case_id
+            item_ids = db.items_record(case_id, docs) or {}
+            db.readings_record(case_id, item_ids, read_out["readings"],
+                               gate_out["verdicts"], read_out["model"],
+                               read_out["prompt_version"])
+            db.claims_record(case_id, item_ids, kept)
+            cluster_ids = db.clusters_record(case_id, group_out["clusters"])
+            db.narratives_record(case_id, group_out["narratives"], cluster_ids)
+            # The case is left `running` here and closed at the end of the
+            # search. Closing it now would record what had been spent by
+            # stage 4 and call it the cost of the search, with the six
+            # analysis stages still to run — a total that is wrong by
+            # construction and would look authoritative.
+    except Exception as e:
+        app.logger.warning("pipeline persistence failed for q=%r: %s", q, e)
+        block["persisted"] = False
+
+    return block
+
+
 def _run_full_search(q: str, use_cache: bool = True,
                      relevance_floor: float | None = None,
-                     on_phase1=None, window_days: int | None = None) -> dict:
+                     on_phase1=None, window_days: int | None = None,
+                     on_stage=None) -> dict:
     """Wrapper that binds the search window for this request, then runs it."""
     wd = _norm_window(window_days if window_days is not None else DEFAULT_WINDOW_DAYS)
     token = _WINDOW_CV.set(wd)
+    # One meter per search, opened here so every collector thread started
+    # below inherits it through _submit_ctx. Opened OUTSIDE the cache check
+    # on purpose: a cache hit costs nothing, and a cost report that counted
+    # it would be reporting a spend that never happened.
+    meter, cost_token = costs.start()
     try:
         return _run_full_search_inner(q, use_cache=use_cache,
                                       relevance_floor=relevance_floor,
-                                      on_phase1=on_phase1)
+                                      on_phase1=on_phase1, on_stage=on_stage)
     finally:
+        costs.stop(cost_token)
         _WINDOW_CV.reset(token)
 
 
 def _run_full_search_inner(q: str, use_cache: bool = True,
                            relevance_floor: float | None = None,
-                           on_phase1=None) -> dict:
+                           on_phase1=None, on_stage=None) -> dict:
     """Core search + analysis pipeline. Used by /api/search and watchlist checks.
 
     `relevance_floor` overrides RELEVANCE_MIN for this run; 0 disables the gate
@@ -4248,6 +4384,15 @@ def _run_full_search_inner(q: str, use_cache: bool = True,
     moment collection finishes and before any interpretation starts (P2). It
     receives a dict marked `phase: 1, partial: True`. Passing nothing gives the
     original single-response behaviour exactly.
+
+    `on_stage(name, block)`, if given, is called as each intermediate stage
+    finishes, so a streaming client can render it without waiting for the
+    whole payload. Today the only such stage is "pipeline": claims and their
+    carriers are ready roughly 20-30s before narratives, entities,
+    coordination and the assessment layer are, and an analyst reading claims
+    has no reason to sit in front of a spinner until the slowest stage lands.
+    Same contract as `on_phase1` — a caller that has hung up must not take
+    the search down with it.
     """
     if relevance_floor is None: relevance_floor = RELEVANCE_MIN
     cache_key=f"{q.lower()}|rel={relevance_floor}|w={_window_days()}"; now=time.time()
@@ -4428,9 +4573,14 @@ def _run_full_search_inner(q: str, use_cache: bool = True,
                        # Named explicitly so the client never renders an empty
                        # sentiment split as "0 positive, 0 negative" — it is not
                        # scored yet, which is a different statement.
+                       # "pipeline" is named here when the flag is on so the
+                       # client never renders an unread corpus as "no claims
+                       # found" — nothing has been read yet, which is a
+                       # different statement from nothing being there.
                        "pending": ["languages", "sentiment", "narratives",
                                    "entities", "events", "coordination",
-                                   "propagation", "threat", "risk"],
+                                   "propagation", "threat", "risk"]
+                                  + (["pipeline"] if PIPELINE_ENABLED else []),
                        "timings": dict(budget.timings)})
         except Exception as e:
             # A caller that has hung up must not take the search down — the
@@ -4451,17 +4601,43 @@ def _run_full_search_inner(q: str, use_cache: bool = True,
             app.logger.warning("sentiment failed: %s",e); sentiment["error"]=str(e)[:120]
     payload["languages"]=languages
     payload["sentiment"]=sentiment
+
+    # ── FUNNEL STAGES 2-4 (Phase A) ──────────────────────────────────────────
+    # Below the phase-1 boundary, so the first screen is unaffected, and after
+    # language detection, so a reading knows what language it is reading.
+    # Behind PIPELINE_PHASE_A, which defaults off: with the flag unset this
+    # block costs one boolean check and the payload is byte-identical to what
+    # it is today.
+    if PIPELINE_ENABLED:
+        try:
+            with budget.stage("pipeline"):
+                payload["pipeline"] = run_pipeline_stages(out, q, _window_days())
+        except Exception as e:
+            app.logger.warning("pipeline stages failed for q=%r: %s", q, e)
+            payload["pipeline"] = {"enabled": True, "error": str(e)[:200]}
+        # Flush claims and carriers now, ahead of the six analysis stages
+        # below. This is what keeps the first useful screen inside the 60s
+        # target while every item still gets read: the deadline becomes a
+        # statement about when the analyst can start reading, not about when
+        # the slowest stage finishes.
+        if on_stage is not None:
+            try:
+                on_stage("pipeline", {"pipeline": payload["pipeline"],
+                                      "query": q, "partial": True,
+                                      "timings": dict(budget.timings)})
+            except Exception as e:
+                app.logger.warning("pipeline emit failed for q=%r: %s", q, e)
     # C2 (same defect as the collection pool above): each future has its own
     # timeout, but __exit__ then blocked on whichever stage was still running,
     # so the per-stage budgets bounded nothing either.
     ex=ThreadPoolExecutor(max_workers=6)
     try:
-        f_narr=ex.submit(extract_narratives_v2,out,q)
-        f_ents=ex.submit(extract_entities,out,q)
-        f_vel=ex.submit(compute_velocity,out)
-        f_coord=ex.submit(detect_coordination,out,q)
-        f_prop=ex.submit(trace_propagation,out)
-        f_evt=ex.submit(extract_real_world_events,out,q)
+        f_narr=_submit_ctx(ex, extract_narratives_v2,out,q)
+        f_ents=_submit_ctx(ex, extract_entities,out,q)
+        f_vel=_submit_ctx(ex, compute_velocity,out)
+        f_coord=_submit_ctx(ex, detect_coordination,out,q)
+        f_prop=_submit_ctx(ex, trace_propagation,out)
+        f_evt=_submit_ctx(ex, extract_real_world_events,out,q)
         # These six run CONCURRENTLY but were collected with a per-future
         # timeout each: 70+70+10+20+10+70 = a 250-second worst case wearing a
         # 70-second label, against `gunicorn --timeout 300`. They now share one
@@ -4758,6 +4934,34 @@ def _run_full_search_inner(q: str, use_cache: bool = True,
     payload["timings"] = dict(sorted(budget.timings.items(),
                                      key=lambda kv: -kv[1]))
     payload["source_timings"] = source_timings
+
+    # What this search cost, beside where its seconds went — for the same
+    # reason. Claude tokens are measured from the API's own usage block;
+    # ScrapeBadger credits are per-call table figures and say so. A model
+    # with no price, or an endpoint with no known credit cost, is reported by
+    # name with a null total rather than folded in as zero.
+    payload["cost"] = costs.current().snapshot() if costs.current() else None
+
+    # Close the case with the FULL cost of the search, now that every stage
+    # has run. `credits` is None when some endpoint had no known price, and
+    # the column takes 0 in that case — so `stats.cost` beside it carries the
+    # unrounded report, including which endpoints were unmetered.
+    _case = ((payload.get("pipeline") or {}).get("case_id")
+             if isinstance(payload.get("pipeline"), dict) else None)
+    if _case:
+        _c = payload["cost"] or {}
+        try:
+            db.case_finish(
+                _case, "done",
+                stats={"reading": (payload["pipeline"].get("reading") or {}),
+                       "gate": (payload["pipeline"].get("gate") or {}),
+                       "grouping": (payload["pipeline"].get("grouping") or {}),
+                       "cost": _c, "timings": payload["timings"]},
+                credits_used=((_c.get("vendor") or {}).get("credits") or 0),
+                tokens_used=((_c.get("claude") or {}).get("input_tokens") or 0)
+                            + ((_c.get("claude") or {}).get("output_tokens") or 0))
+        except Exception as e:
+            app.logger.warning("case_finish failed for %s: %s", _case, e)
     app.logger.info("timings q=%r %s", q, payload["timings"])
 
     _optional = {"gdelt", "academic", "podcasts", "mastodon", "hackernews",
@@ -4807,10 +5011,15 @@ def api_search():
 def api_search_stream():
     """Server-sent events: collection first, interpretation second (P2).
 
-    Emits three events:
+    Emits up to four events:
 
         phase1   the corpus — documents, platform mix, relevance report,
                  language split, sentiment. Marked `partial: true`.
+        pipeline claims, their carriers, counter-claims and the noise-gate
+                 report, as soon as stages 2-4 finish and well before the
+                 analysis stages do. Only when PIPELINE_PHASE_A is on; a
+                 client that does not know the event ignores it, which is
+                 what makes this additive rather than a breaking change.
         phase2   the complete payload including narratives, entities, events,
                  coordination, GDELT and the assessment layer.
         error    something failed outright; the connection then closes.
@@ -4856,7 +5065,8 @@ def api_search_stream():
             try:
                 full = _run_full_search(
                     q, relevance_floor=floor, window_days=wd,
-                    on_phase1=lambda p: chan.put(("phase1", p)))
+                    on_phase1=lambda p: chan.put(("phase1", p)),
+                    on_stage=lambda name, p: chan.put((name, p)))
                 chan.put(("phase2", {**full, "phase": 2, "partial": False}))
             except Exception as e:
                 app.logger.exception("unhandled error in /api/search/stream for q=%r", q)
