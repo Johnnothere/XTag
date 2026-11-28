@@ -19,7 +19,14 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 
 -- Claim embeddings are compared across languages, which is a vector search.
-create extension if not exists vector;
+--
+-- Installed into `extensions`, where this project already keeps pgcrypto and
+-- uuid-ossp, rather than into public: Supabase's own convention, and it keeps
+-- the extension out of the schema PostgREST exposes. The column type below is
+-- schema-qualified for the same reason — `vector(512)` resolves only if
+-- `extensions` happens to be on the search_path, and a migration that depends
+-- on the caller's search_path works until the day it doesn't.
+create extension if not exists vector with schema extensions;
 
 -- ── Cases: one Scan or one investigation ───────────────────────────────────
 -- A Scan today is a request that evaporates. A case is the same work with a
@@ -119,7 +126,7 @@ create table if not exists public.claims (
     target     text,
     text       text not null,
     lang       text,
-    embedding  vector(512),
+    embedding  extensions.vector(512),
     cluster_id uuid,
     created_at timestamptz not null default now()
 );
