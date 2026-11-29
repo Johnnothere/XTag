@@ -75,6 +75,51 @@ chk("an embeddings failure does not raise", out["stats"]["clusters"]==1)
 chk("it is reported", any("voyage 500" in e for e in out["errors"]), str(out["errors"]))
 chk("and the run is marked non-semantic", out["stats"]["semantic"] is False)
 
+# The live failure mode: embeddings.embed() NEVER raises, it returns
+# (None, "voyage:failed"). The first version of group.py landed in the same
+# branch as an unconfigured deployment and told the analyst to set a key that
+# was already set — on 29 Nov the real cause was a 429 for want of a payment
+# method on the Voyage account.
+print("\n=== a configured backend that fails is not an absent one ===")
+def quiet_fail(texts): return None, "voyage:failed"
+def why(): return {"backend":"voyage","message":"voyage HTTP 429: no payment method"}
+out=GR.run([claim(EN,author="en1"),claim(AR,author="ar1")],
+           embed=quiet_fail,cosine=cosine,embed_error=why,
+           min_claims=1,min_authors=1,call=caller([]),parse=parse)
+note=out["stats"]["note"] or ""
+chk("it still clusters lexically", out["stats"]["clusters"]==2)
+chk("non-semantic, and the backend name is kept",
+    out["stats"]["semantic"] is False and out["stats"]["backend"]=="voyage:failed")
+chk("the note does NOT tell them to set the key they already set",
+    "VOYAGE_API_KEY" not in note, note)
+chk("it names the backend as configured", "voyage is configured" in note, note)
+chk("and carries the real reason", "429" in note, note)
+chk("and says what the fallback costs", "two languages" in note)
+chk("a configured failure is an error, not just a note",
+    any("429" in e for e in out["errors"]), str(out["errors"]))
+
+out=GR.run([claim(EN,author="en1"),claim(AR,author="ar1")],
+           embed=quiet_fail,cosine=cosine,
+           min_claims=1,min_authors=1,call=caller([]),parse=parse)
+chk("with no reason available it still says the call failed",
+    "voyage is configured but the call failed" in (out["stats"]["note"] or ""),
+    out["stats"]["note"])
+
+def boom_error(): raise RuntimeError("accessor exploded")
+out=GR.run([claim(EN)],embed=quiet_fail,cosine=cosine,embed_error=boom_error,
+           min_claims=1,min_authors=1,call=caller([]),parse=parse)
+chk("a broken error accessor cannot break the stage",
+    out["stats"]["semantic"] is False and out["stats"]["clusters"]==1)
+
+print("\n=== an absent backend is still reported as absent ===")
+out=GR.run([claim(EN,author="en1"),claim(AR,author="ar1")],
+           min_claims=1,min_authors=1,call=caller([]),parse=parse)
+chk("the key advice is kept for the unconfigured case",
+    "VOYAGE_API_KEY" in (out["stats"]["note"] or ""))
+chk("and it is NOT filed as a fault",
+    not any("semantic clustering unavailable" in e for e in out["errors"]),
+    str(out["errors"]))
+
 print("\n=== first_seen_at is the earliest item we hold ===")
 vec3={EN:[1.0,0,0]}
 cs=[claim(EN,author="b",ts="2026-11-09"),claim(EN,author="a",ts="2026-11-02")]

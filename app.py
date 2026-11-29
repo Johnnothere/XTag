@@ -4317,7 +4317,14 @@ def run_pipeline_stages(platforms, q: str, window_days: int | None = None) -> di
             return [fn(i) for i in items]
         ex = ThreadPoolExecutor(max_workers=min(8, len(items)))
         try:
-            return list(ex.map(fn, items))
+            # _submit_ctx, not ex.map: `map` does not carry contextvars into
+            # its workers, so every reading batch billed to `unattributed`
+            # instead of the case. Measured on the first live run (Hezbollah,
+            # 29 Nov): 16 of 33 Claude calls uncounted — the reading stage,
+            # which is the most expensive thing in the scan. The cost block
+            # said `complete: false`, which is why it says that at all.
+            futs = [_submit_ctx(ex, fn, i) for i in items]
+            return [f.result() for f in futs]
         finally:
             # Same defect as C2 elsewhere in this file: a plain `with` block
             # waits on every straggler at __exit__, so the timeout bounds
@@ -4341,7 +4348,8 @@ def run_pipeline_stages(platforms, q: str, window_days: int | None = None) -> di
 
     group_out = pipeline.group.run(
         kept, embed=embeddings.embed, cosine=embeddings.cosine,
-        call=_claude_call, parse=_parse_claude_json, log=app.logger.info,
+        call=_claude_call, parse=_parse_claude_json,
+        embed_error=embeddings.last_error, log=app.logger.info,
     )
 
     block = {
