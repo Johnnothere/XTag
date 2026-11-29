@@ -2781,6 +2781,39 @@ def _safe_query(q: str) -> str:
     return (q or "").replace("<", "\u2039").replace(">", "\u203a")[:200]
 
 
+# Models that run adaptive thinking when `thinking` is omitted AND accept an
+# explicit disable. Haiku 5.5 is the one in play. Sonnet 5.5 and Opus 5.5 also
+# think by default but REJECT {"type":"disabled"} with a 400, so they are
+# deliberately absent: pointing CLAUDE_MODEL at one of those needs its own
+# change, not a silent fallthrough that 400s every analysis stage.
+_THINKING_DISABLE_OK = ("claude-haiku-5-5",)
+
+
+def _claude_thinking(model: str) -> dict:
+    """The `thinking` field for this model, or {} to leave it out.
+
+    Haiku 4.5 does no thinking unless asked, so omitting is correct there and
+    sending a disable risks a 400 on it. Haiku 5.5 runs ADAPTIVE THINKING BY
+    DEFAULT: left alone it spends part of every budget here on reasoning, and
+    the budgets are 300 to 5000 tokens. The 300-token call would return
+    nothing at all, and the stage 2 reading prompt is sized so a full batch
+    already nearly fills its 5000 — which is the output overflow that
+    truncates the JSON and empties a stage (FIXES.md, Claude batches).
+
+    Every call in this file is extraction with a fixed output shape. None of
+    them needs reasoning tokens. CLAUDE_THINKING overrides: "omit" to send
+    nothing, "disabled" to force the disable on any model.
+    """
+    mode = os.environ.get("CLAUDE_THINKING", "auto").strip().lower()
+    if mode in ("omit", "off", "none"):
+        return {}
+    if mode == "disabled":
+        return {"thinking": {"type": "disabled"}}
+    if any((model or "").startswith(k) for k in _THINKING_DISABLE_OK):
+        return {"thinking": {"type": "disabled"}}
+    return {}
+
+
 def _claude_call(prompt, max_tokens=900, timeout=None):
     """`timeout` is the HTTP budget for this one call; defaults to
     CLAUDE_HTTP_TIMEOUT. Long analysis prompts pass ANALYSIS_TIMEOUT (C1)."""
@@ -2797,7 +2830,8 @@ def _claude_call(prompt, max_tokens=900, timeout=None):
             r = requests.post("https://api.anthropic.com/v1/messages",
                 headers={"x-api-key":ANTHROPIC_API_KEY,"anthropic-version":"2023-06-01","content-type":"application/json"},
                 json={"model":CLAUDE_MODEL,"max_tokens":max_tokens,
-                      "messages":[{"role":"user","content":prompt}]},
+                      "messages":[{"role":"user","content":prompt}],
+                      **_claude_thinking(CLAUDE_MODEL)},
                 timeout=timeout or CLAUDE_HTTP_TIMEOUT)
             if attempt == 0 and r.status_code in (429, 500, 502, 503, 529):
                 try: wait = min(float(r.headers.get("retry-after") or 2.0), 6.0)
