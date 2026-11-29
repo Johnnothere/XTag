@@ -36,6 +36,7 @@ goes into errors[] as well as the note, and the note carries the reason.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import unicodedata
@@ -136,6 +137,49 @@ LEXICAL_NOTE = ("claims were matched on identical text only, so the same "
                 "claim in two languages is counted as two")
 
 
+def _short_reason(why: str | None) -> str | None:
+    """A reason an analyst can read, out of whatever the vendor returned.
+
+    stats["note"] is rendered in the claims block, which is client-facing, and
+    the master plan's rule is that client-facing views never show raw
+    internals. Naming the real cause (the previous fix) is not licence to
+    paste a vendor's JSON body into the report: the first live run of that fix
+    printed `voyage HTTP 429: {"detail":"You have not yet added your payment
+    method ... To unlock our standard rate li` — a severed JSON string, mid
+    sentence, above the claims. The untouched text stays in errors[], which is
+    payload-only and never rendered.
+
+    The body is often truncated before it gets here, so it frequently will not
+    parse; the regex is the fallback that keeps the one clause worth reading.
+    """
+    if not why:
+        return None
+    s = re.sub(r"\s+", " ", str(why)).strip()
+    brace = s.find("{")
+    if brace != -1:
+        head = s[:brace].strip().rstrip(":").strip()
+        body, detail = s[brace:], None
+        try:
+            parsed = json.loads(body)
+            if isinstance(parsed, dict):
+                for k in ("detail", "message", "error", "error_message"):
+                    v = parsed.get(k)
+                    if isinstance(v, str) and v.strip():
+                        detail = v.strip()
+                        break
+        except Exception:
+            detail = None
+        if detail is None:
+            m = re.search(r'"(?:detail|message|error)"\s*:\s*"([^"]*)', body)
+            detail = m.group(1).strip() if m else None
+        s = f"{head} — {detail}" if (head and detail) else (detail or head or s)
+    # First sentence only. Vendors append instructions ("To unlock our standard
+    # rate limits, ...") which are advice to whoever owns the account, not
+    # information about this scan.
+    s = s.split(". ")[0].strip().rstrip(".")
+    return (s[:150].rstrip() + "…") if len(s) > 151 else s
+
+
 def _fallback_note(backend: str | None, why: str | None) -> str:
     """Why this run is lexical, in the words that lead to the right fix.
 
@@ -149,8 +193,9 @@ def _fallback_note(backend: str | None, why: str | None) -> str:
         return "no embeddings backend (set VOYAGE_API_KEY) — " + LEXICAL_NOTE
     name = (backend.split(":")[0] or "the embeddings backend").strip()
     head = f"{name} is configured but the call failed"
-    if why:
-        head += f": {str(why)[:200]}"
+    reason = _short_reason(why)
+    if reason:
+        head += f": {reason}"
     return head + " — " + LEXICAL_NOTE
 
 
