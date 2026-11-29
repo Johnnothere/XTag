@@ -24,6 +24,15 @@ is identical, which within one language is useful and across languages is
 nothing. It says so: stats["semantic"] is False and stats["note"] names
 the missing key. It does not quietly return monolingual clusters as though
 they were the real thing.
+
+A CONFIGURED BACKEND THAT FAILS IS NOT AN ABSENT ONE. embeddings.embed()
+never raises — it returns (None, "voyage:failed") — so the first version of
+this file landed in the same branch either way and told the analyst to set
+a key that was already set. On the first live run that advice was exactly
+wrong: the key was present and Voyage answered HTTP 429 because the account
+had no payment method (3 RPM / 10K TPM). A gap the report misdescribes is
+worse than one it admits, so the two cases are now separate, the failure
+goes into errors[] as well as the note, and the note carries the reason.
 """
 from __future__ import annotations
 
@@ -123,9 +132,31 @@ def _canonical(group, claims):
     return max(counts.items(), key=lambda kv: (kv[1], len(kv[0])))[0]
 
 
+LEXICAL_NOTE = ("claims were matched on identical text only, so the same "
+                "claim in two languages is counted as two")
+
+
+def _fallback_note(backend: str | None, why: str | None) -> str:
+    """Why this run is lexical, in the words that lead to the right fix.
+
+    "unavailable" means nothing is configured, and the fix is a key.
+    "<name>:failed" means the key is there and the call did not work, and the
+    fix is whatever `why` says — never "set VOYAGE_API_KEY", which on a
+    configured deployment sends the analyst to look at the one thing that is
+    not the problem.
+    """
+    if not backend or backend in ("unavailable", "empty"):
+        return "no embeddings backend (set VOYAGE_API_KEY) — " + LEXICAL_NOTE
+    name = (backend.split(":")[0] or "the embeddings backend").strip()
+    head = f"{name} is configured but the call failed"
+    if why:
+        head += f": {str(why)[:200]}"
+    return head + " — " + LEXICAL_NOTE
+
+
 def run(claims, *, embed=None, cosine=None, threshold=None,
         call=None, parse=None, min_claims=None, min_authors=None,
-        log=None) -> dict:
+        embed_error=None, log=None) -> dict:
     """Cluster `claims`, then group the clusters into narratives.
 
     `embed(texts) -> (vectors, backend)` and `cosine(a, b)` are
@@ -159,11 +190,21 @@ def run(claims, *, embed=None, cosine=None, threshold=None,
         out["stats"].update(semantic=True, backend=backend)
     else:
         groups = _cluster_lexical(claims)
-        out["stats"].update(
-            semantic=False, backend=backend,
-            note=("no embeddings backend (set VOYAGE_API_KEY) — claims were "
-                  "matched on identical text only, so the same claim in two "
-                  "languages is counted as two"))
+        why = None
+        if embed_error:
+            try:
+                why = (embed_error() or {}).get("message")
+            except Exception:
+                why = None
+        configured = bool(backend) and backend not in ("unavailable", "empty")
+        out["stats"].update(semantic=False, backend=backend,
+                            note=_fallback_note(backend, why))
+        # An absent backend is a configuration state. A configured one that
+        # fails is a fault, and belongs where the report lists faults.
+        if configured:
+            out["errors"].append(
+                "semantic clustering unavailable — " +
+                (f"{backend}: {str(why)[:160]}" if why else f"{backend}"))
 
     clusters = []
     for n, g in enumerate(sorted(groups, key=len, reverse=True)):

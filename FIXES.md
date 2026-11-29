@@ -543,3 +543,87 @@ twice). Results that only lost peripheral sources are cached 10 min instead of
 never. Actor counts fall back to the distinctive word ("Kheibar") when the full
 extracted name is absent. Language-gap and history copy corrected. Test suite:
 708/708 (fixed four stale suites).
+
+---
+
+## P — Phase A, measured on production (29 Nov 2026)
+
+Phase A was shipped behind `PIPELINE_PHASE_A` and switched on with
+`CLAUDE_MODEL=claude-haiku-5-5`. Until this run every figure about it was a
+projection. These are measurements, from `/api/search?q=Hezbollah` against
+`xtag-console-production.up.railway.app` on commit `32e64fd`, and from a second
+scan ("hezbollah recruitment", 23 items) run from the console a minute later.
+Both cases are in `public.cases`; the numbers below are read off
+`cases.stats`, not off a stopwatch.
+
+### P0 — what the reading layer actually did
+Before Phase A, a scan on this query returned 777 documents carrying **0**
+claims and 0 stances. Measured now, on 511 collected items:
+
+| | Hezbollah (511 items) | hezbollah recruitment (23 items) |
+|---|---|---|
+| read | 399 of 400 (cap), coverage 99.75% | 23 of 23, coverage 100% |
+| failed / truncated | 1 / 1 | 0 / 0 |
+| skipped over the cap | 111, reported as unread | 0 |
+| gate kept / removed / unread | 355 / 43 / 113 | 4 / 19 / 0 |
+| claims extracted | 397 | 6 |
+| clusters | 394 | 6 |
+| narratives above the floor | 0 | 0 |
+| total latency | 81.1s (pipeline 37.2s, collection 24.9s) | 30.8s (pipeline 8.0s) |
+
+The removal reasons are itemised and survive in the row: 30 read as irrelevant,
+11 shares adding no assertion, 2 duplicate claims from one account. Nothing was
+deleted — `item_readings` holds 423 rows, 359 of them `gate_verdict='keep'`.
+
+Two honest caveats on the table. The 37.2s pipeline share is **above** the
+20–27s projected from the test harness, so a Scan on a 500-item corpus is now
+~80s rather than the under-60s target; the SSE `pipeline` event is what keeps
+that bearable, because claims land ~44s before the analysis stages finish. And
+0 narratives is not a quiet failure — it is P1 below.
+
+### P1 — semantic clustering did not run, and the report blamed the wrong thing · `pipeline/group.py`, `app.py`
+394 clusters from 397 claims is no clustering at all. `VOYAGE_API_KEY` **is**
+set on the service; the call returned `HTTP 429: "You have not yet added your
+payment method ... reduced rate limits of 3 RPM and 10K TPM"`. The 23-item scan
+a minute later clustered semantically without trouble (`backend: "voyage"`,
+`semantic: true`, one batch, 6 claims) — which is the proof: the limit is the
+account, not the code. Cross-language matching, the entire point of stage 4,
+is therefore untested on a real corpus.
+
+The defect in *our* code is what the report said about it. `embeddings.embed()`
+never raises — it returns `(None, "voyage:failed")` — so `group.run` took the
+same branch as an unconfigured deployment and emitted *"no embeddings backend
+(set VOYAGE_API_KEY)"*, advising the analyst to set a key that was already set,
+with nothing in `errors[]`. A gap the report misdescribes is worse than one it
+admits. Now: `_fallback_note` separates "unavailable" from `"<backend>:failed"`,
+names the backend as configured, carries the real reason from
+`embeddings.last_error()`, and files a configured failure in `errors[]` where
+faults belong. An absent key still gets the old advice, and is still not a
+fault.
+
+*Not fixed here, because it is not a code decision:* unlocking Voyage's
+standard rate limits needs a payment method on the account. voyage-3-lite is
+~$0.02 per million tokens, so the spend is small, but it is a paid-vendor
+decision and it is Tej's. Until it is made, any scan over ~10K tokens of claims
+clusters lexically and says so.
+
+### P2 — the reading stage's cost was not counted · `app.py`
+The cost block came back `complete: false` with `unattributed.claude_calls: 16`
+against `reading.batches: 16`. `run_pipeline_stages._submit` fanned its batches
+out with `ThreadPoolExecutor.map`, which does not carry contextvars into its
+workers, so the meter never reached the threads that spend the most money in a
+scan — 16 of 33 Claude calls went uncounted, and the reported $0.02 is short by
+roughly the whole reading stage. The 23-item scan is the control: one batch
+takes the `len(items) <= 1` inline path, stays on the calling thread, and its
+counter did not move.
+
+Fixed by submitting through `_submit_ctx`, the helper that already existed for
+exactly this reason and whose docstring already said why. New regression test
+`tests/test_pipeline_cost_attribution.py` drives the real
+`run_pipeline_stages`, the real `read.run` and the real pool, and asserts an
+exact call count with `unattributed` at zero — it fails on the old code.
+
+The corrected per-scan cost is whatever the next multi-batch run reports.
+`$0.0562` remains arithmetic, and `$0.02` was a measurement of the wrong thing.
+
+Test suite: 1013/1013.
