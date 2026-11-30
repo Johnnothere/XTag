@@ -627,3 +627,45 @@ The corrected per-scan cost is whatever the next multi-batch run reports.
 `$0.0562` remains arithmetic, and `$0.02` was a measurement of the wrong thing.
 
 Test suite: 1013/1013.
+
+### P2 verified, and the real per-scan cost
+`56846cf` deployed; re-measured on `/api/search?q=Iran IRGC`, 418 items, 398
+read, 459 claims, 70.4s (pipeline 34.2s).
+
+| | before the fix (Hezbollah) | after (Iran IRGC) |
+|---|---|---|
+| Claude calls counted | 17 | **33** |
+| `unattributed.claude_calls` | 16 | **0** |
+| `cost.complete` | false | **true** |
+| measured cost | $0.02 (wrong) | **$0.0553** |
+| tokens in / out | 101,542 / 19,681 | 163,762 / 77,880 |
+| ScrapeBadger credits | 478 | 458 |
+
+$0.0553 per scan on `claude-haiku-5-5` against the $0.0562 projected by
+arithmetic — within 2%. On `claude-haiku-4-5` the same scan would be ~$0.55.
+The reading stage is the larger half of it, which is exactly why not counting
+it mattered.
+
+### P3 — the honest note was putting raw internals in a client view · `pipeline/group.py`
+P1 fixed a note that named the wrong cause. The first live run of that fix
+showed the other failure mode: the note rendered as
+
+> voyage HTTP 429: {"detail":"You have not yet added your payment method in
+> the billing page and will have reduced rate limits of 3 RPM and 10K TPM. To
+> unlock our standard rate li
+
+— a severed JSON string, mid-sentence, above the claims. `stats["note"]` is
+rendered by `renderClaimsBlock` in the client-facing report (not behind
+`?diag=1`), and the rule is that client views never show raw internals.
+Naming the real cause is not licence to paste a vendor's response body into
+the report.
+
+`_short_reason` now reduces whatever the vendor returned to one readable
+clause: it parses the body for `detail`/`message`/`error`, falls back to a
+regex because the body is usually truncated before it arrives and will not
+parse, drops the vendor's advice to the account owner ("To unlock our standard
+rate limits...") as not being information about this scan, and caps the rest.
+The untouched text stays in `errors[]`, which is payload-only and never
+rendered. The live string is the test fixture.
+
+Test suite: 1025/1025.

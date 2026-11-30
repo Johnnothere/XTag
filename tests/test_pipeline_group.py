@@ -111,6 +111,45 @@ out=GR.run([claim(EN)],embed=quiet_fail,cosine=cosine,embed_error=boom_error,
 chk("a broken error accessor cannot break the stage",
     out["stats"]["semantic"] is False and out["stats"]["clusters"]==1)
 
+print("\n=== the note is readable, not a vendor's JSON body ===")
+# stats["note"] renders in the claims block, which is client-facing, and the
+# plan's rule is that client-facing views never show raw internals. This is
+# verbatim what production produced on 29 Nov — note the severed JSON string.
+LIVE = ('voyage HTTP 429: {"detail":"You have not yet added your payment '
+        'method in the billing page and will have reduced rate limits of 3 '
+        'RPM and 10K TPM. To unlock our standard rate li')
+out=GR.run([claim(EN,author="en1"),claim(AR,author="ar1")],
+           embed=quiet_fail,cosine=cosine,
+           embed_error=lambda: {"message": LIVE},
+           min_claims=1,min_authors=1,call=caller([]),parse=parse)
+note=out["stats"]["note"] or ""
+chk("no JSON punctuation reaches the reader",
+    '{' not in note and '"detail"' not in note, note)
+chk("the status is kept", "429" in note, note)
+chk("and the actionable cause is kept", "payment method" in note, note)
+chk("the vendor's advice to the account owner is dropped",
+    "To unlock" not in note, note)
+chk("the severed tail is gone", "rate li —" not in note, note)
+chk("the fallback cost is still stated", "two languages" in note, note)
+chk("errors[] keeps the untouched text, since it is never rendered",
+    any("To unlock" in e or '{"detail"' in e for e in out["errors"]),
+    str(out["errors"]))
+
+chk("a parseable body is read properly",
+    GR._short_reason('voyage HTTP 500: {"detail": "upstream exploded"}')
+    == "voyage HTTP 500 — upstream exploded",
+    GR._short_reason('voyage HTTP 500: {"detail": "upstream exploded"}'))
+chk("a body with no recognised field keeps the status",
+    GR._short_reason('voyage HTTP 503: {"oops": "x"}') == "voyage HTTP 503",
+    GR._short_reason('voyage HTTP 503: {"oops": "x"}'))
+chk("a plain message passes through", GR._short_reason("connection reset")
+    == "connection reset")
+chk("nothing in, nothing out", GR._short_reason(None) is None
+    and GR._short_reason("") is None)
+chk("a very long single clause is capped",
+    len(GR._short_reason("x " * 200)) <= 151,
+    str(len(GR._short_reason("x " * 200))))
+
 print("\n=== an absent backend is still reported as absent ===")
 out=GR.run([claim(EN,author="en1"),claim(AR,author="ar1")],
            min_claims=1,min_authors=1,call=caller([]),parse=parse)
