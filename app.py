@@ -5801,6 +5801,61 @@ def api_status():
                     "state_media_feeds":len(ADVERSARY_RSS_FEEDS),
                     "podcast_watchlist":len(PODCAST_WATCHLIST)})
 
+# ── Embeddings probe: is the configured backend actually working? ────────────
+# /api/status reports `semantic: true` when VOYAGE_API_KEY is merely PRESENT.
+# That is a configuration state, not a working call. The 29 Nov runs had a key
+# set and every embed returned HTTP 429, which is why both reports clustered
+# 459 claims into 451 "clusters" — lexical matching, silently.
+#
+# This route makes one real call on fixed strings, so the difference between
+# "configured" and "working" costs ~40 embedding tokens to observe instead of a
+# full scan's worth of collection credits.
+#
+# The pairs are what stage 4 exists for: the same assertion in Arabic and
+# English must merge, an unrelated claim must not. `dim` is reported because
+# public.claims.embedding is vector(512) — a model change that alters the width
+# fails at the INSERT, which is a far worse place to find out.
+PROBE_CLAIMS = [
+    ("en",      "Hezbollah rearming through Syria"),
+    ("ar",      "حزب الله يعيد التسلح عبر سوريا"),
+    ("en_para", "Hezbollah is rebuilding its arsenal via Syrian supply routes"),
+    ("control", "The IMF approved a new loan tranche for Egypt"),
+]
+PROBE_DIM = 512          # public.claims.embedding, per the Phase A migration
+
+
+@app.route("/api/diag/embeddings")
+@require_api_key
+def api_diag_embeddings():
+    """One real embedding call, on fixed text. Analyst console only."""
+    if not IS_CONSOLE:
+        return jsonify({"error": "console only"}), 404
+    t0 = time.monotonic()
+    vectors, backend = embeddings.embed([t for _, t in PROBE_CLAIMS])
+    elapsed_ms = round((time.monotonic() - t0) * 1000)
+    if not vectors:
+        return jsonify({
+            "ok": False, "backend": backend, "elapsed_ms": elapsed_ms,
+            "error": embeddings.last_error(),
+            "effect": "stage 4 groups claims on identical text only",
+        }), 200
+    labels = [l for l, _ in PROBE_CLAIMS]
+    threshold = pipeline.group.THRESHOLD
+    pairs = {}
+    for i in range(len(labels)):
+        for j in range(i + 1, len(labels)):
+            d = round(1.0 - embeddings.cosine(vectors[i], vectors[j]), 4)
+            pairs[f"{labels[i]}|{labels[j]}"] = {"distance": d,
+                                                 "merges": d <= threshold}
+    dim = len(vectors[0])
+    return jsonify({
+        "ok": True, "backend": backend, "elapsed_ms": elapsed_ms,
+        "model": embeddings.status().get("model"),
+        "dim": dim, "dim_matches_schema": dim == PROBE_DIM,
+        "threshold": threshold, "pairs": pairs,
+    })
+
+
 # ── B1 limits ────────────────────────────────────────────────────────────────
 # `history` from the request body used to be forwarded to Anthropic as the
 # `messages` array more or less verbatim. That made this endpoint a free,
