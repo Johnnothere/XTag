@@ -74,5 +74,36 @@ for word in ("hezbollah", "reichman", "counter-terrorism", "international instit
     chk(f"public page does not mention {word!r}", word not in low)
 chk("no tracked-uppercase labels", "text-transform:uppercase" not in out.replace(" ", ""))
 
+print("\n=== request-access page (same design as the landing page) ===")
+try:
+    ra = env.get_template("request_access.html").render(); ok = True
+except Exception as ex:
+    ra, ok = "", False; print("   ", ex)
+chk("request_access renders through Jinja", ok)
+chk("same fixed nav, links back to the landing sections",
+    'class="xt-nav"' in ra and all(f'href="/#{k}"' in ra for k in ("capabilities", "desks", "evidence")))
+chk("Request access is the current page in the nav", 'class="xt-cta" aria-current="page"' in ra)
+chk("same type and palette as the landing page", "family=Geist" in ra and "#0d0e10" in ra and "#efefef" in ra)
+chk("old design is gone (serif, cream paper, hash tile)",
+    "Instrument" not in ra and "#faf9f5" not in ra and 'class="hash"' not in ra)
+chk("same footer as the landing page", 'class="foot"' in ra and "The relevance gate" in ra)
+landing_ids = set(re.findall(r'id="([^"]+)"', out))
+ra_targets = set(re.findall(r'href="/#([^"]+)"', ra))
+chk("every /#section link exists on the landing page", ra_targets <= landing_ids, ", ".join(sorted(ra_targets - landing_ids)))
+ra_routes = sorted(set(re.findall(r'href="(/[^"#]*)"', ra)))
+chk("links only to / and /request-access", ra_routes == ["/", "/request-access"], ", ".join(ra_routes))
+caps = dict(re.findall(r'"(\w+)": (\d+)', re.search(r"_ACCESS_FIELD_MAX = \{(.*?)\}", app, re.S).group(1)))
+for k, n in caps.items():
+    chk(f"field {k!r} present with the server's length cap ({n})",
+        re.search(rf'id="{k}" name="{k}"[^>]*maxlength="{n}"', ra) is not None)
+chk("form posts to the public access-request API", "fetch('/api/access-request'" in ra and '"/api/access-request"' in app)
+chk("without JS the form POSTs (no personal data in the URL)", 'method="post" action="/api/access-request"' in ra)
+chk("confirmation state present", 'id="doneView"' in ra and "Request received." in ra)
+chk("reduced motion respected", "prefers-reduced-motion" in ra)
+ra_low = ra.lower()
+for word in ("hezbollah", "reichman", "counter-terrorism", "international institute for counter"):
+    chk(f"request page does not mention {word!r}", word not in ra_low)
+chk("no tracked-uppercase labels on the request page", "text-transform:uppercase" not in ra.replace(" ", ""))
+
 print(f"\n{'='*46}\n  {P} passed, {F} failed\n{'='*46}")
 sys.exit(1 if F else 0)

@@ -1,187 +1,243 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Request access — XTag</title>
+<meta name="description" content="Request a walkthrough of XTag, the narrative and campaign intelligence console."/>
 <meta name="robots" content="noindex"/>
+<meta name="theme-color" content="#0d0e10"/>
 <link rel="canonical" href="https://xtag.up.railway.app/request-access"/>
-<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23141413'/><text x='50' y='73' font-size='66' text-anchor='middle' font-family='Georgia,serif' fill='%23faf9f5'>%23</text></svg>"/>
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231e2124'/><path d='M41 22 35 78M65 22l-6 56M24 40h54M22 62h54' stroke='%23efefef' stroke-width='8' stroke-linecap='round' fill='none'/></svg>"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<!-- XTag request-access page, Operator design (Dec 2026): same nav, type, palette, buttons,
+     rows and footer as templates/landing.html. Posts to /api/access-request. -->
+<script>document.documentElement.className += ' js';</script>
 <style>
-:root{
-  --paper:#faf9f5; --paper2:#f4f2ec; --panel:#eeece3; --card:#ffffff;
-  --ink:#141413; --ink2:#57564f; --ink3:#8a887f; --deco:#b0aea5;
-  --line:#e8e6dc; --line2:#dedbd0;
-  --accent:#0071e3; --accent2:#2997ff;
-  --ok:#1a7f45; --err:#c0362c;
-  --serif:"Instrument Serif",Georgia,serif;
-  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",Helvetica,Arial,sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,"SF Mono",monospace;
+*{box-sizing:border-box}
+html{scroll-behavior:smooth} body{-webkit-font-smoothing:antialiased}
+body{margin:0; background:#0d0e10; color:#efefef; font-family:Geist, system-ui, sans-serif}
+a{color:inherit; text-decoration:none}
+.mono{font-family:'Geist Mono', ui-monospace, monospace}
+:focus-visible{outline:1px solid #efefef; outline-offset:3px}
+
+/* nav: identical to the landing page */
+.xt-nav{position:fixed; top:0; left:0; right:0; z-index:60; color:#efefef; transition:background-color .3s, border-color .3s; border-bottom:1px solid transparent}
+.xt-nav.solid{background:rgba(13,14,16,.86); -webkit-backdrop-filter:saturate(140%) blur(14px); backdrop-filter:saturate(140%) blur(14px); border-bottom-color:rgba(255,255,255,.08)}
+.xt-nav-in{height:64px; padding:0 max(28px, 2.8vw); display:flex; align-items:center; justify-content:space-between; gap:24px; font-size:15px}
+.xt-brand{display:flex; align-items:center; gap:10px; font-size:16px; color:#efefef}
+.xt-links{display:flex; gap:32px} .xt-links a{color:#efefef; padding:6px 0; border-bottom:1px solid transparent; transition:border-color .2s} .xt-links a:hover{border-bottom-color:#efefef}
+.xt-cta{height:40px; padding:0 18px; border:1px solid #efefef; color:#efefef; display:flex; align-items:center; white-space:nowrap; transition:background .2s, color .2s}
+.xt-cta:hover,.xt-cta[aria-current="page"]{background:#efefef; color:#0d0e10}
+
+/* page */
+.ra{min-height:100svh; padding:calc(64px + clamp(20px, 5vh, 64px)) max(28px, 2.8vw) clamp(20px, 5vh, 64px); display:flex; align-items:center}
+.ra-in{width:100%; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,600px); grid-template-areas:"intro form" "steps form"; column-gap:clamp(40px, 6vw, 120px); row-gap:clamp(22px, 4.6vh, 48px)}
+.ra-intro{grid-area:intro; align-self:end; display:flex; flex-direction:column}
+.ra-meta{display:flex; align-items:baseline; gap:16px; font-size:16px; color:#aaaaaa}
+.ra h1{margin:clamp(16px, 3vh, 32px) 0 0 -0.04em; font-size:clamp(56px, min(8.4vw, 15vh), 136px); line-height:.9; font-weight:400; letter-spacing:-0.05em}
+.lede{margin:clamp(18px, 3.4vh, 32px) 0 0; max-width:30em; font-size:18px; line-height:1.45; color:#aaaaaa}
+.steps{grid-area:steps; align-self:start; list-style:none; margin:0; padding:0; width:100%; max-width:34em}
+.step{display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:baseline; gap:0 12px; padding:11px 0; border-top:1px solid #3a3e42; font-size:16px; line-height:1.35}
+.step:last-child{border-bottom:1px solid #3a3e42}
+.step .n{font-size:12px; color:#aaaaaa}
+.step .st{font-size:12px; color:#efefef; opacity:0; transform:translateX(-6px); transition:opacity .4s, transform .4s}
+.step.is-received .st{opacity:1; transform:none}
+
+.ra-form{grid-area:form; align-self:center; border-left:1px solid #3a3e42; padding-left:clamp(24px, 3.4vw, 56px)}
+form{display:grid; gap:16px} form[hidden]{display:none}
+.row{display:grid; gap:16px; grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.field{display:flex; flex-direction:column; gap:7px; min-width:0}
+label{display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:14px; color:#aaaaaa}
+label .tag{font-family:'Geist Mono', ui-monospace, monospace; font-size:11px; color:#6f7377}
+input,textarea{width:100%; font:inherit; font-size:15px; color:#efefef; background:#121417; border:1px solid #3a3e42; border-radius:4px; transition:border-color .2s, background .2s; -webkit-appearance:none; appearance:none}
+input{height:44px; padding:0 12px}
+textarea{display:block; min-height:96px; padding:11px 12px; line-height:1.45; resize:vertical}
+input::placeholder,textarea::placeholder{color:#6f7377; opacity:1}
+input:hover,textarea:hover{border-color:#5a5e62}
+input:focus,textarea:focus{outline:none; border-color:#efefef; background:#16181b}
+input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:#ff8f85}
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 40px #121417 inset; -webkit-text-fill-color:#efefef; caret-color:#efefef; transition:background-color 9999s}
+.msg{margin:0; padding:2px 0 2px 10px; border-left:2px solid #ff8f85; font-size:14px; line-height:1.45; color:#ff8f85}
+.msg[hidden]{display:none}
+.actions{display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-top:4px}
+.xt-submit{height:44px; padding:0 18px; display:inline-flex; align-items:center; gap:10px; font:inherit; font-size:16px; color:#0d0e10; background:#efefef; border:1px solid #efefef; border-radius:4px; cursor:pointer; transition:background .2s, color .2s}
+.xt-submit .ar{transition:transform .2s}
+.xt-submit:hover{background:transparent; color:#efefef} .xt-submit:hover .ar{transform:translateX(3px)}
+.xt-submit:disabled{opacity:.5; cursor:default} .xt-submit:disabled:hover{background:#efefef; color:#0d0e10}
+.count{font-size:12px; color:#aaaaaa; transition:color .2s} .count.ready{color:#efefef}
+
+.done{display:flex; flex-direction:column; align-items:flex-start}
+.done[hidden]{display:none}
+.done:focus{outline:none}
+.done-ring{width:112px; height:112px; overflow:visible}
+.done-ring .tk{stroke:#3a3e42}
+.done h2{margin:28px 0 0; font-size:clamp(34px, 4vw, 48px); line-height:1; font-weight:400; letter-spacing:-0.03em}
+.done p{margin:16px 0 0; max-width:28em; font-size:17px; line-height:1.45; color:#aaaaaa}
+.xt-btn{margin-top:28px; height:40px; padding:0 16px; border:1px solid #efefef; border-radius:4px; display:inline-flex; align-items:center; gap:10px; font-size:16px; color:#efefef; transition:background .2s, color .2s}
+.xt-btn:hover{background:#efefef; color:#0d0e10}
+@keyframes lit{to{stroke:#efefef}} @keyframes draw{to{stroke-dashoffset:0}}
+.done:not([hidden]) .tk{animation:lit .25s ease forwards}
+.done:not([hidden]) .arc{animation:draw .5s cubic-bezier(.2,.7,.2,1) forwards}
+.done:not([hidden]) .ck{animation:draw .45s cubic-bezier(.2,.7,.2,1) 1.45s forwards}
+
+/* entrance, as on the landing page */
+.js .ri{opacity:0; transform:translateY(24px); transition:opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1)}
+.js .on .ri{opacity:1; transform:none}
+
+/* footer: identical to the landing page */
+.foot{background:#1e2124; color:#efefef; padding:90px 30px 100px; display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:30px; font-size:16px; line-height:1.43}
+.foot a:hover{opacity:.7}
+.foot-brand{grid-column:span 3; display:flex; flex-direction:column; gap:14px; color:#aaaaaa}
+.foot-brand > span + span{border-top:1px solid #3a3e42; padding-top:14px}
+.foot-col{display:flex; flex-direction:column; gap:4px}
+.foot-col > span{font-family:'Geist Mono', monospace; font-size:11px; color:#aaaaaa; margin-bottom:8px}
+
+@media (max-width: 979px){
+  .ra{display:block; padding-top:calc(64px + 40px)}
+  .ra-in{grid-template-columns:minmax(0,1fr); grid-template-areas:"intro" "form" "steps"; row-gap:40px}
+  .ra-form{border-left:0; padding-left:0}
+  .foot{grid-template-columns:repeat(2, minmax(0,1fr)); padding:64px 20px 72px}
+  .foot-brand{grid-column:1 / -1}
 }
-*{box-sizing:border-box;margin:0;padding:0;}
-html{scroll-behavior:smooth;}
-body{font-family:var(--sans);background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5;}
-a{color:inherit;text-decoration:none;}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px;}
-
-.nav{display:flex;align-items:center;justify-content:space-between;padding:20px 32px;border-bottom:1px solid transparent;max-width:1200px;margin:0 auto;}
-.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;}
-.logo .hash{width:28px;height:28px;border-radius:8px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:var(--serif);font-size:18px;}
-.logo small{color:var(--ink3);font-weight:400;font-size:14px;}
-.nav-back{color:var(--ink2);font-size:14px;transition:color .2s;}
-.nav-back:hover{color:var(--ink);}
-
-.wrap{max-width:620px;margin:0 auto;padding:36px 24px 80px;}
-.kick{font-family:var(--mono);font-size:11.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-bottom:18px;}
-h1{font-family:var(--serif);font-weight:400;font-size:clamp(40px,7vw,64px);line-height:1.02;letter-spacing:-.015em;}
-.lede{font-size:17px;line-height:1.6;color:var(--ink2);margin-top:18px;max-width:52ch;}
-
-form{margin-top:40px;display:grid;gap:22px;}
-.row{display:grid;gap:18px;}
-@media(min-width:560px){.row.two{grid-template-columns:1fr 1fr;}}
-.field{display:flex;flex-direction:column;gap:8px;}
-label{font-size:13.5px;font-weight:500;color:var(--ink);}
-label .opt{color:var(--ink3);font-weight:400;}
-label .req{color:var(--accent);}
-input,textarea{
-  font-family:var(--sans);font-size:15px;color:var(--ink);background:var(--card);
-  border:1px solid var(--line2);border-radius:11px;padding:13px 14px;transition:border-color .15s,box-shadow .15s;
+@media (max-width: 639px){
+  .xt-nav-in{height:auto; padding:10px 16px 8px; flex-wrap:wrap; row-gap:6px}
+  .xt-links{order:3; width:100%; justify-content:space-between; gap:0; font-size:14px}
+  .xt-cta{height:34px; padding:0 12px; font-size:14px}
+  .ra{padding:116px 16px 40px}
+  .ra h1{font-size:64px}
+  .lede{font-size:17px}
+  .row{grid-template-columns:minmax(0,1fr)}
+  input,textarea{font-size:16px}
 }
-input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,113,227,.12);}
-textarea{resize:vertical;min-height:120px;line-height:1.55;}
-.hint{font-size:12.5px;color:var(--ink3);}
-
-.actions{display:flex;align-items:center;gap:16px;margin-top:4px;flex-wrap:wrap;}
-button{
-  font-family:var(--sans);font-size:15px;font-weight:500;color:var(--paper);background:var(--ink);
-  border:none;border-radius:999px;padding:14px 28px;cursor:pointer;transition:opacity .15s,transform .05s;
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *{transition:none !important; animation:none !important}
+  .js .ri{opacity:1; transform:none}
+  .done-ring .tk{stroke:#efefef} .done-ring .arc,.done-ring .ck{stroke-dashoffset:0}
 }
-button:hover{opacity:.9;}
-button:active{transform:translateY(1px);}
-button:disabled{opacity:.5;cursor:default;}
-.note{font-size:13px;color:var(--ink3);}
-
-.msg{display:none;margin-top:4px;font-size:14px;line-height:1.55;padding:13px 16px;border-radius:11px;}
-.msg.err{display:block;background:#fdecea;color:var(--err);border:1px solid #f4c4bf;}
-
-.done{display:none;margin-top:40px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px 30px;}
-.done h2{font-family:var(--serif);font-weight:400;font-size:30px;letter-spacing:-.01em;margin-bottom:12px;}
-.done p{font-size:15px;line-height:1.6;color:var(--ink2);}
-.done .check{width:44px;height:44px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:22px;margin-bottom:18px;}
-
-footer{max-width:620px;margin:0 auto;padding:0 24px 40px;color:var(--ink3);font-size:12.5px;border-top:1px solid var(--line);padding-top:24px;}
 </style>
 </head>
 <body>
-<nav class="nav">
-  <a class="logo" href="/"><span class="hash">#</span>XTag <small>Narrative Intelligence</small></a>
-  <a class="nav-back" href="/">&lsaquo; Back to overview</a>
-</nav>
+<header class="xt-nav" id="xtNav">
+<div class="xt-nav-in"><a href="/" class="xt-brand" aria-label="XTag, back to the overview"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="display:block"><path d="M9.5 3 7.5 21M16.5 3l-2 18M3.5 8.5h17M2.8 15.5h17" stroke="#efefef" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>XTag</a>
+<nav class="xt-links" aria-label="Sections"><a href="/#capabilities">Capabilities</a><a href="/#desks">A day with XTag</a><a href="/#evidence">Evidence</a></nav>
+<a href="/request-access" class="xt-cta" aria-current="page">Request access</a></div></header>
 
-<main class="wrap">
-  <div id="formView">
-    <div class="kick">Request access</div>
-    <h1>Request a look at XTag.</h1>
-    <p class="lede">XTag is a working narrative-intelligence console, not a public tool. Tell us a little about you and what you're trying to do, and we'll be in touch about a walkthrough.</p>
+<main>
+<section class="ra" id="ra">
+<div class="ra-in">
+<div class="ra-intro">
+<div class="ri ra-meta"><span>Narrative intelligence</span><span class="mono" style="font-size:13px">[ XTag ]</span></div>
+<h1 class="ri" style="transition-delay:80ms">Request<br/>access.</h1>
+<p class="ri lede" style="transition-delay:160ms">XTag is a working console, not a public tool. Tell us who you are and what you need to see, and we'll arrange a walkthrough.</p>
+</div>
 
-    <form id="reqForm" novalidate>
-      <div class="row two">
-        <div class="field">
-          <label for="name">Name <span class="req">*</span></label>
-          <input id="name" name="name" type="text" autocomplete="name" required maxlength="120"/>
-        </div>
-        <div class="field">
-          <label for="email">Work email <span class="req">*</span></label>
-          <input id="email" name="email" type="email" autocomplete="email" required maxlength="160"/>
-        </div>
-      </div>
+<div class="ra-form ri" style="transition-delay:200ms">
+<form id="reqForm" method="post" action="/api/access-request" novalidate>
+<div class="row">
+<div class="field"><label for="name">Name</label><input id="name" name="name" type="text" autocomplete="name" required maxlength="120"/></div>
+<div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required maxlength="160"/></div>
+</div>
+<div class="row">
+<div class="field"><label for="org">Organisation <span class="tag">Optional</span></label><input id="org" name="org" type="text" autocomplete="organization" maxlength="160"/></div>
+<div class="field"><label for="role">Role <span class="tag">Optional</span></label><input id="role" name="role" type="text" autocomplete="organization-title" maxlength="120"/></div>
+</div>
+<div class="field"><label for="use_case">What would you use XTag for?</label><textarea id="use_case" name="use_case" required maxlength="2000" placeholder="What you're working on, what you need to see, and who it's for."></textarea></div>
+<div class="field"><label for="heard">How did you hear about XTag? <span class="tag">Optional</span></label><input id="heard" name="heard" type="text" maxlength="300" placeholder="A referral, an event, or a LinkedIn link"/></div>
+<p class="msg" id="errMsg" role="alert" hidden></p>
+<div class="actions">
+<button type="submit" id="submitBtn" class="xt-submit"><span id="submitTxt">Send request</span><span class="ar" aria-hidden="true">→</span></button>
+<span class="mono count" id="reqCount" aria-live="polite">0 of 3 required</span>
+</div>
+</form>
 
-      <div class="row two">
-        <div class="field">
-          <label for="org">Organisation <span class="opt">(optional)</span></label>
-          <input id="org" name="org" type="text" autocomplete="organization" maxlength="160"/>
-        </div>
-        <div class="field">
-          <label for="role">Role <span class="opt">(optional)</span></label>
-          <input id="role" name="role" type="text" autocomplete="organization-title" maxlength="120"/>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="use_case">What would you use XTag for? <span class="req">*</span></label>
-        <textarea id="use_case" name="use_case" required maxlength="2000" placeholder="The problem you're working on, the kind of narratives or campaigns you need to see, who the output is for."></textarea>
-      </div>
-
-      <div class="field">
-        <label for="heard">How did you hear about XTag? <span class="opt">(a LinkedIn or website link helps us place you)</span></label>
-        <input id="heard" name="heard" type="text" maxlength="300" placeholder="e.g. a referral, an event, or https://linkedin.com/in/…"/>
-      </div>
-
-      <div class="msg err" id="errMsg"></div>
-
-      <div class="actions">
-        <button type="submit" id="submitBtn">Send request</button>
-        <span class="note">We read every request personally.</span>
-      </div>
-    </form>
-  </div>
-
-  <div class="done" id="doneView">
-    <div class="check">&#10003;</div>
-    <h2>Request received.</h2>
-    <p>Thanks — your request is with us. If it's a fit, we'll reach out by email to arrange a walkthrough. No automated access is granted; every request is reviewed by a person.</p>
-  </div>
+<div class="done" id="doneView" tabindex="-1" hidden>
+<svg class="done-ring" viewBox="0 0 120 120" aria-hidden="true"><line class="tk" style="animation-delay:0ms" x1="69.4" y1="12.9" x2="70.9" y2="5.1" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:40ms" x1="86.7" y1="20.1" x2="91.1" y2="13.4" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:80ms" x1="99.9" y1="33.3" x2="106.6" y2="28.9" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:120ms" x1="107.1" y1="50.6" x2="114.9" y2="49.1" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:160ms" x1="107.1" y1="69.4" x2="114.9" y2="70.9" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:200ms" x1="99.9" y1="86.7" x2="106.6" y2="91.1" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:240ms" x1="86.7" y1="99.9" x2="91.1" y2="106.6" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:280ms" x1="69.4" y1="107.1" x2="70.9" y2="114.9" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:320ms" x1="50.6" y1="107.1" x2="49.1" y2="114.9" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:360ms" x1="33.3" y1="99.9" x2="28.9" y2="106.6" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:400ms" x1="20.1" y1="86.7" x2="13.4" y2="91.1" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:440ms" x1="12.9" y1="69.4" x2="5.1" y2="70.9" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:480ms" x1="12.9" y1="50.6" x2="5.1" y2="49.1" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:520ms" x1="20.1" y1="33.3" x2="13.4" y2="28.9" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:560ms" x1="33.3" y1="20.1" x2="28.9" y2="13.4" stroke-width="1.6" stroke-linecap="round"/><line class="tk" style="animation-delay:600ms" x1="50.6" y1="12.9" x2="49.1" y2="5.1" stroke-width="1.6" stroke-linecap="round"/><path d="M62.37 26.08 A34 34 0 0 1 91.52 47.26" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="2" stroke-linecap="round"/><path class="arc" style="--l:37.98; animation-delay:700ms" d="M62.37 26.08 A34 34 0 0 1 91.52 47.26" fill="none" stroke="#efefef" stroke-width="2" stroke-linecap="round" stroke-dasharray="37.98" stroke-dashoffset="37.98"/><path d="M92.99 51.77 A34 34 0 0 1 81.85 86.05" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="2" stroke-linecap="round"/><path class="arc" style="--l:37.98; animation-delay:820ms" d="M92.99 51.77 A34 34 0 0 1 81.85 86.05" fill="none" stroke="#efefef" stroke-width="2" stroke-linecap="round" stroke-dasharray="37.98" stroke-dashoffset="37.98"/><path d="M78.02 88.83 A34 34 0 0 1 41.98 88.83" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="2" stroke-linecap="round"/><path class="arc" style="--l:37.98; animation-delay:940ms" d="M78.02 88.83 A34 34 0 0 1 41.98 88.83" fill="none" stroke="#efefef" stroke-width="2" stroke-linecap="round" stroke-dasharray="37.98" stroke-dashoffset="37.98"/><path d="M38.15 86.05 A34 34 0 0 1 27.01 51.77" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="2" stroke-linecap="round"/><path class="arc" style="--l:37.98; animation-delay:1060ms" d="M38.15 86.05 A34 34 0 0 1 27.01 51.77" fill="none" stroke="#efefef" stroke-width="2" stroke-linecap="round" stroke-dasharray="37.98" stroke-dashoffset="37.98"/><path d="M28.48 47.26 A34 34 0 0 1 57.63 26.08" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="2" stroke-linecap="round"/><path class="arc" style="--l:37.98; animation-delay:1180ms" d="M28.48 47.26 A34 34 0 0 1 57.63 26.08" fill="none" stroke="#efefef" stroke-width="2" stroke-linecap="round" stroke-dasharray="37.98" stroke-dashoffset="37.98"/><path class="ck" d="M48 61 l8 8 l17 -18" fill="none" stroke="#efefef" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="40" stroke-dashoffset="40"/></svg>
+<h2>Request received.</h2>
+<p>A person will read it. If it's a fit, we'll email you to arrange a walkthrough. No access is granted automatically.</p>
+<a href="/" class="xt-btn">Back to the overview <span aria-hidden="true">→</span></a>
+</div>
+</div>
+<ol class="ri steps" style="transition-delay:240ms" aria-label="What happens next">
+<li class="step" id="step1"><span class="mono n">01</span><span>A person reads every request.</span><span class="mono st"></span></li>
+<li class="step"><span class="mono n">02</span><span>If it's a fit, we email you to arrange a walkthrough.</span><span></span></li>
+<li class="step"><span class="mono n">03</span><span>No automated access. Access is granted on review.</span><span></span></li>
+</ol>
+</div>
+</section>
 </main>
 
-<footer>XTag — Narrative &amp; campaign intelligence. Access is granted on review.</footer>
+<footer class="foot"><div class="foot-brand"><span style="display:flex; align-items:center; gap:10px; color:#efefef"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="display:block"><path d="M9.5 3 7.5 21M16.5 3l-2 18M3.5 8.5h17M2.8 15.5h17" stroke="#efefef" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>XTag</span><span>Narrative &amp; campaign intelligence for governments, research institutes, counsel and strategic communications.</span><span class="mono" style="font-size:11px">Access is granted on review.</span></div><div class="foot-col"><span>Product</span><a href="/#console">Console</a><a href="/#capabilities">Capabilities</a><a href="/#desks">A day with XTag</a><a href="/#evidence">Evidence</a></div><div class="foot-col"><span>Method</span><a href="/#collect">The relevance gate</a><a href="/#measure">Coordination and reach</a><a href="/#defend">Confidence, gated</a></div><div class="foot-col"><span>Access</span><a href="/request-access" aria-current="page">Request access</a></div></footer>
 
 <script>
 (function(){
-  var form = document.getElementById('reqForm');
-  var btn = document.getElementById('submitBtn');
-  var err = document.getElementById('errMsg');
-  var formView = document.getElementById('formView');
-  var doneView = document.getElementById('doneView');
+  var $ = function(id){ return document.getElementById(id); };
+  var nav = $('xtNav'), page = $('ra');
+  var form = $('reqForm'), btn = $('submitBtn'), btnTxt = $('submitTxt'), err = $('errMsg');
+  var count = $('reqCount'), done = $('doneView'), step1 = $('step1');
+  var f = { name: $('name'), email: $('email'), org: $('org'), role: $('role'), use_case: $('use_case'), heard: $('heard') };
+  var EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 
-  function showErr(m){ err.textContent = m; err.style.display = 'block'; }
-  function clearErr(){ err.style.display = 'none'; err.textContent = ''; }
+  // entrance, then a solid nav once the page scrolls (as on the landing page)
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ page.classList.add('on'); }); });
+  function onScroll(){ nav.classList.toggle('solid', window.scrollY > 8); }
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-  form.addEventListener('submit', async function(e){
+  function filled(){
+    return [f.name.value.trim() !== '', EMAIL.test(f.email.value.trim()), f.use_case.value.trim() !== ''];
+  }
+  function updateCount(){
+    var n = filled().filter(Boolean).length;
+    count.textContent = n === 3 ? 'Ready to send' : n + ' of 3 required';
+    count.classList.toggle('ready', n === 3);
+  }
+  function showErr(msg, field){
+    err.textContent = msg.charAt(0).toUpperCase() + msg.slice(1);
+    err.hidden = false;
+    if (field){ field.setAttribute('aria-invalid', 'true'); field.focus(); }
+  }
+  function clearErr(){
+    err.hidden = true; err.textContent = '';
+    for (var k in f){ f[k].removeAttribute('aria-invalid'); }
+  }
+  for (var k in f){
+    f[k].addEventListener('input', function(){ this.removeAttribute('aria-invalid'); updateCount(); });
+  }
+  updateCount();
+
+  form.addEventListener('submit', function(e){
     e.preventDefault();
     clearErr();
-    var payload = {
-      name: form.name.value.trim(),
-      email: form.email.value.trim(),
-      org: form.org.value.trim(),
-      role: form.role.value.trim(),
-      use_case: form.use_case.value.trim(),
-      heard: form.heard.value.trim()
-    };
-    if(!payload.name){ showErr('Please tell us your name.'); return; }
-    if(!payload.email || !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(payload.email)){ showErr('Please enter a valid email address.'); return; }
-    if(!payload.use_case){ showErr("Please tell us briefly what you'd use XTag for."); return; }
+    var payload = {};
+    for (var k in f){ payload[k] = f[k].value.trim(); }
+    if (!payload.name){ showErr('Please tell us your name.', f.name); return; }
+    if (!EMAIL.test(payload.email)){ showErr('Please enter a valid email address.', f.email); return; }
+    if (!payload.use_case){ showErr("Please tell us briefly what you'd use XTag for.", f.use_case); return; }
 
-    btn.disabled = true; btn.textContent = 'Sending…';
-    try{
-      var r = await fetch('/api/access-request', {
-        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
-      });
-      var data = await r.json().catch(function(){ return {}; });
-      if(r.ok && data.ok){
-        formView.style.display = 'none';
-        doneView.style.display = 'block';
-        window.scrollTo({top:0, behavior:'smooth'});
+    btn.disabled = true; btnTxt.textContent = 'Sending…';
+    fetch('/api/access-request', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(data){ return { ok: r.ok, data: data }; });
+    }).then(function(res){
+      if (res.ok && res.data && res.data.ok){
+        form.hidden = true;
+        done.hidden = false;
+        step1.querySelector('.st').textContent = 'Received';
+        step1.classList.add('is-received');
+        if (window.innerWidth < 980){ done.scrollIntoView({ block: 'center' }); }
+        done.focus({ preventScroll: true });
         return;
       }
-      showErr((data && data.error) ? data.error : 'Something went wrong. Please try again, or email us directly.');
-    }catch(_){
-      showErr('Network error — please try again.');
-    }finally{
-      btn.disabled = false; btn.textContent = 'Send request';
-    }
+      showErr((res.data && res.data.error) ? res.data.error : 'Something went wrong. Please try again.');
+    }).catch(function(){
+      showErr('Network error. Please try again.');
+    }).then(function(){
+      btn.disabled = false; btnTxt.textContent = 'Send request';
+    });
   });
 })();
 </script>
