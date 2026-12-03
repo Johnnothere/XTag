@@ -12,55 +12,69 @@ let P=0,F=0;
 const chk=(n,c,e='')=>{c?(P++,console.log(`  PASS  ${n}${e?'  ['+e+']':''}`))
                         :(F++,console.log(`  FAIL  ${n}  ${e}`));};
 
-// Slice renderReport into its three branches so each can be inspected alone.
-const rr    = js.slice(js.indexOf('function renderReport(data){'));
-const rrEnd = rr.indexOf('\nfunction ', rr.indexOf('applyBrief();'));
-const body  = rr.slice(0, rrEnd > 0 ? rrEnd : 40000);
-const iEnt  = body.indexOf("if(activeMode==='entities')");
-const iTl   = body.indexOf("if(activeMode==='timeline')");
-const shared    = body.slice(0, iEnt);
-const entBranch = body.slice(iEnt, iTl);
-const tlBranch  = body.slice(iTl, body.indexOf('// ── NARRATIVE (default)'));
-const narrative = body.slice(body.indexOf('// ── NARRATIVE (default)'));
+// Narrative and Timeline are reading pages (Dec 2026): each is its own
+// function and owns its content; Entities keeps the report-and-grid branch.
+const fnSrc = (name) => {
+  const i = js.indexOf('function '+name+'(');
+  if (i < 0) return '';
+  const j = js.indexOf('\nfunction ', i + 10);
+  return js.slice(i, j > 0 ? j : i + 40000);
+};
+const rr      = fnSrc('renderReport');
+const iRead   = rr.indexOf("if(activeMode!=='entities'){");
+const iEnt    = rr.indexOf("if(activeMode==='entities'){");
+const reading = rr.slice(iRead, rr.indexOf('return;', iRead));
+const shared  = rr.slice(rr.indexOf('return;', iRead), iEnt);
+const entBranch = rr.slice(iEnt);
+const home    = fnSrc('renderHome');
+const timePg  = fnSrc('renderTimePage');
+const working = fnSrc('renderWorking');
 
 console.log('\n=== tabs are views, not appendices ===');
-chk('all three branches exist', iEnt > 0 && iTl > iEnt && narrative.length > 0);
+chk('the reading pages branch off before anything else is drawn',
+    iRead > 0 && iEnt > iRead && reading.includes("activeMode==='timeline'?renderTimePage(data):renderHome(data)"));
+chk('each page owns a function', home.length > 0 && timePg.length > 0 && working.length > 0);
 
-// The heavy analytical blocks must appear under exactly ONE branch.
+// The heavy analytical blocks must appear under exactly ONE view.
 const owned = {
-  renderThreatBlock:      'narrative',
-  renderRelevanceBlock:   'narrative',
-  renderEventsBlock:      'narrative',
+  renderThreatBlock:      'working',
+  renderRelevanceBlock:   'working',
+  renderEventsBlock:      'working',
   renderCoordinationBlock:'entities',
   renderInauthBlock:      'entities',
   renderGeoBlock:         'entities',
   renderEntitiesView:     'entities',
-  renderTimelineView:     'timeline',
-  renderPropagationBlock: 'timeline',
 };
-const where = {narrative, entities: entBranch, timeline: tlBranch};
-for (const [needle, home] of Object.entries(owned)) {
-  const hits = Object.entries(where).filter(([,src]) => src.includes(needle)).map(([k])=>k);
-  chk(`${needle} renders under ${home} only`,
-      hits.length === 1 && hits[0] === home, hits.join('+') || 'nowhere');
+const where = {working, entities: entBranch, timeline: timePg, home, shared};
+for (const [needle, at] of Object.entries(owned)) {
+  const hits = Object.entries(where).filter(([,src]) => src.includes(needle+'(')).map(([k])=>k);
+  chk(`${needle} renders under ${at} only`, hits.length === 1 && hits[0] === at, hits.join('+') || 'nowhere');
 }
+chk('the full working is reached only from the Narrative page, under Investigation',
+    home.includes("if(homeDensity==='investigation')") && home.includes('renderWorking(data)') &&
+    !timePg.includes('renderWorking') && !entBranch.includes('renderWorking'));
+chk('the retired timeline view is not drawn on any tab',
+    !Object.values(where).some(src => src.includes('renderTimelineView(')));
 
-chk('the shared prefix no longer carries the whole report',
+chk('the Entities prefix does not carry the whole report',
     !shared.includes('renderThreatBlock') && !shared.includes('renderEventsBlock') &&
     !shared.includes('renderRelevanceBlock'),
-    'a heavy block is still rendered on every tab');
-chk('the shared prefix keeps the answer',
+    'a heavy block is still rendered above Entities');
+chk('the Entities prefix keeps the answer',
     shared.includes('renderFinding(data)') && shared.includes('renderLimits(data)'));
-// The written brief is the summary block at the top of every tab (18 Nov 2026).
-chk('the summary renders on every tab, ahead of the finding',
+chk('Entities keeps the summary ahead of the finding',
     shared.includes('html+=renderSummary(data);') &&
     shared.indexOf('html+=renderSummary(data);') < shared.indexOf('html+=renderFinding(data);'));
+chk('the Narrative page carries the summary, the limits and the unknowns',
+    home.includes('renderSummary(data)') && home.includes('renderLimits(data)') && home.includes('homeUnknown(data,M)'));
+chk('the Narrative page leads with the answer, before the narratives',
+    home.indexOf('id="homeLead"') > 0 && home.indexOf('id="homeLead"') < home.indexOf('id="homeStrip"'));
 chk('the brief is not also drawn inside a tab',
-    ![narrative, entBranch, tlBranch].some(src => src.includes('briefBody')));
-chk('the collection gap is shown on every tab, not one in three',
-    shared.includes('renderLangGap(data)'));
+    ![home, timePg, entBranch, working].some(src => src.includes('briefBody')));
+chk('the collection gap is shown on every tab',
+    shared.includes('renderLangGap(data)') && home.includes('renderLangGap(data)') && timePg.includes('renderLangGap(data)'));
 chk('the language distribution is not repeated outside Entities',
-    (body.match(/lang-row/g)||[]).length === 1);
+    (rr.match(/lang-row/g)||[]).length === 1 && !home.includes('lang-row') && !timePg.includes('lang-row'));
 
 console.log('\n=== duplication inside a tab ===');
 chk('Key Entities is not drawn beside the actor list it duplicates',
@@ -69,10 +83,17 @@ chk('the actor list is the clickable one',
     js.includes('data-act="entgrid"') && js.includes('class="ent-row'));
 chk('the actor count is the count the click produces',
     /var n=entDocCount\(e\.name\);/.test(js));
-chk('Velocity is not rendered twice on Timeline',
-    !tlBranch.includes('ti-activity"></i>Velocity'));
+chk('Velocity is drawn once on Timeline',
+    (timePg.match(/homeSec\('Velocity'/g)||[]).length === 1);
 chk('the standalone events list is not stacked on the timeline',
-    !tlBranch.includes('renderEventsBlock'));
+    !timePg.includes('renderEventsBlock'));
+chk('the timeline keeps the archive-depth rule',
+    timePg.includes('(prop.spread_hours||0)>24*90') && timePg.includes('How far back each platform goes'));
+chk('the timeline keeps the origin caveat', timePg.includes('prop.origin_caveat'));
+chk('the post list opens beside a reading page on request',
+    js.includes("sp.classList.toggle('solo',!homePosts)") && js.includes('homeposts:function()'));
+chk('the post list shows while the analysis is still running',
+    /function reportPending\(data\)\{[\s\S]{0,200}classList\.remove\('solo'\)/.test(js));
 
 console.log('\n=== scroll and tab state ===');
 chk('each tab remembers where it was read', js.includes('var tabScroll='));

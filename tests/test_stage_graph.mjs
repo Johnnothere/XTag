@@ -66,7 +66,8 @@ console.log('\n=== rendering rules in the source ===');
 const mod = js.slice(s, e);
 chk('origin is withheld beyond 90 days of spread', mod.includes('archive=(prop.spread_hours||0)>24*90'));
 chk('a label with nowhere to go is dropped, not stacked', mod.includes('if(!free(b))continue;'));
-chk('the graph opens only when it has something to show', js.includes("setView(XG.count()>=3?'graph':'report')"));
+chk('a new case opens on the Narrative page, the home of a case', js.includes("XG.st.caseKey=key;setView('report');"));
+chk('the graph tab is enabled only when there is a graph to show', js.includes('gt.disabled=!XG.count();'));
 chk('a report tab always opens the sheet', js.includes("function setMode(btn){\n  setView('report');"));
 chk('unknowns are shown as unknown', js.includes('Do not read this as absence.'));
 

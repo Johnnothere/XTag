@@ -2369,6 +2369,269 @@ text.tlx{fill:var(--ink3);font-size:11px;font-family:var(--mono);text-anchor:mid
 .geo-fill{background:var(--accent)!important;}
 .tl-bar.hist{background:var(--academic)!important;}
 .shell:has(.rail.expanded) .split.landing{left:calc(50% + var(--rail-w)/2 + var(--gap)/2);width:min(880px,calc(100vw - var(--rail-w) - 3*var(--gap)));}
+/* ═══ HOME — Narrative and Timeline pages (Dec 2026) ══════════════════════
+   Reading pages on the glass sheet. Answer first, then the narratives, then
+   the working. Sans for people, mono for machine values. Blue marks N1 and
+   the current surge; amber only marks the threat band. */
+.split.solo .grid-panel,.split.solo .split-h{display:none!important;}
+.split.solo .report-panel{width:100%!important;border-right:none;}
+.report-panel{container-type:inline-size;}
+.rp-scroll:has(> #report > .pv){padding:0;}
+#report > .pv{margin:0;}
+.pv{padding:28px 40px 56px;color:var(--ink);font-family:var(--sans);font-variant-numeric:tabular-nums;}
+.pv .restored-bar,.pv .ai-down,.pv .lang-gap{margin:0 0 20px;}
+.pv code{font-family:var(--mono);font-size:12px;color:var(--ink3);}
+
+/* header */
+.pv-head{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--line);}
+.pv-tools{display:flex;align-items:center;gap:8px;}
+.pv-posts{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);padding:7px 12px;border-radius:10px;background:var(--on-glass);border:1px solid var(--on-glass-line);}
+.pv-posts:hover{color:var(--ink);background:var(--on-glass-hover);}
+.pv-posts.p-on{color:var(--ink);background:var(--surface3);}
+.pv-posts i{font-size:16px;}
+.pv-posts code{font-size:11.5px;}
+.pv-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;font-size:13px;color:var(--ink3);}
+.pv-meta b{font-weight:500;color:var(--ink);margin-right:14px;}
+.pv-meta span{font-family:var(--mono);font-size:12px;}
+.pv-meta span+span:before{content:"·";margin:0 10px;color:var(--ink4);}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--on-glass);border:1px solid var(--on-glass-line);}
+.seg-b{all:unset;cursor:pointer;font-size:13px;color:var(--ink3);padding:6px 12px;border-radius:7px;}
+.seg-b:hover{color:var(--ink);}
+.seg-b[disabled]{opacity:.4;cursor:not-allowed;}
+.seg-b:focus-visible,.pv-posts:focus-visible,.p-act:focus-visible,.ac-row:focus-visible,.p-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.seg-b.p-on{background:var(--surface3);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);}
+
+/* the answer */
+.nv-answer{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:40px;padding:36px 0 32px;}
+.eyebrow{font-size:13px;color:var(--ink3);margin-bottom:14px;}
+.nv-find h1:empty{display:none;}
+.nv-find h1.long{font-size:24px;}
+.nv-find h1{font-size:30px;line-height:1.28;letter-spacing:-.022em;font-weight:500;margin:0;max-width:34ch;text-wrap:balance;}
+.nv-find h1 span{color:var(--ink3);}
+.nv-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:32px;padding-top:24px;border-top:1px solid var(--line);}
+.fact{display:flex;gap:10px;align-items:flex-start;}
+.fact i{font-size:18px;color:var(--ink3);line-height:20px;}
+.fact b{display:block;font-weight:500;font-size:14px;line-height:20px;}
+.fact span{display:block;font-size:13px;line-height:1.45;color:var(--ink2);margin-top:2px;}
+
+.nv-verdict{border-radius:14px;padding:22px 22px 8px;background:var(--glass-dense);border:1px solid var(--glass-border);
+  box-shadow:inset 0 1px 0 var(--glass-rim-top);align-self:start;}
+.vd-top{display:flex;align-items:center;gap:16px;}
+.vd-n{font-family:var(--mono);font-size:52px;line-height:1;letter-spacing:-.04em;font-weight:400;}
+.vd-b b{display:flex;align-items:center;gap:8px;font-weight:500;font-size:15px;}
+.vd-b small{display:block;font-size:12px;color:var(--ink3);margin-top:4px;}
+.amb{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none;}
+.amb.cool{background:var(--ink3);}
+.vd-scale{margin:20px 0 14px;}
+.vd-track{position:relative;height:6px;border-radius:3px;background:var(--surface3);}
+.vd-fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:rgba(255,179,64,.35);}
+.vd-mark{position:absolute;top:-4px;width:2px;height:14px;margin-left:-1px;border-radius:1px;background:var(--warn);}
+.vd-t{position:absolute;top:0;bottom:0;width:1px;background:var(--bg);}
+.vd-lab{position:relative;height:16px;margin-top:6px;}
+.vd-lab span{position:absolute;white-space:nowrap;font-family:var(--mono);font-size:10.5px;color:var(--ink3);}
+.vd-row{display:grid;grid-template-columns:96px 1fr;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line);}
+.vd-row span{font-size:13px;color:var(--ink3);}
+.vd-row b{font-weight:500;font-size:14px;font-family:var(--mono);}
+.vd-row small{grid-column:2;font-size:12px;color:var(--ink3);line-height:1.4;}
+
+/* since */
+.nv-since{display:flex;align-items:center;gap:24px;padding:14px 18px;border-radius:12px;background:var(--on-glass);border:1px solid var(--on-glass-line);}
+.since-h{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);white-space:nowrap;}
+.since-h i{font-size:16px;color:var(--ink3);}
+.since-h code{margin-left:4px;}
+.since-bits{display:flex;flex-wrap:wrap;gap:8px;}
+.since-bits span{font-size:13px;color:var(--ink2);padding:4px 10px;border-radius:7px;background:var(--surface2);}
+.since-bits b{font-weight:500;color:var(--ink);}
+.since-bits b.warn{color:var(--warn);}
+.nv-since{margin-bottom:8px;}
+
+/* sections */
+.nv-sec{padding-top:40px;}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:16px;}
+.sec-h h2{font-size:18px;font-weight:500;letter-spacing:-.012em;margin:0;}
+.sec-h h3{font-size:14px;font-weight:500;margin:0;}
+.sec-h span{font-size:12px;color:var(--ink3);}
+.pv-cap{font-size:12px;color:var(--ink3);margin:12px 0 0;line-height:1.5;}
+
+/* narratives strip */
+.st-wrap{display:grid;grid-template-columns:360px minmax(0,1fr);border-radius:14px;padding:8px 0 4px;background:var(--surface);border:1px solid var(--line);overflow:hidden;}
+.st-plot{height:112px;min-width:0;padding-right:16px;}
+.st-plot.st-axis{height:28px;}
+.st-lab{border-right:1px solid var(--line);}
+.st-lab.st-axl{border-top:none!important;height:28px;padding:0;}
+.st-svg{display:block;}
+.st-svg text{font-family:var(--mono);}
+.st-grid{stroke:var(--line2);}
+.st-tick{font-size:11px;fill:var(--ink3);}
+.st-ev{stroke:var(--ink3);stroke-dasharray:2 3;}
+.st-evl{font-size:11px;fill:var(--ink2);font-family:var(--sans)!important;}
+.st-base{stroke:var(--line);}
+.st-d{fill:var(--ink2);fill-opacity:.55;stroke:var(--surface);stroke-width:1;}
+.st-d.n1{fill:var(--accent);fill-opacity:.9;}
+.st-first{stroke:var(--ink3);}
+.st-fl{font-size:10.5px;fill:var(--ink3);}
+.st-lab{box-sizing:border-box;height:112px;padding:14px 20px 0 22px;color:var(--ink);min-width:0;}
+.st-plot+.st-lab{border-top:1px solid var(--line);}
+.st-l1{display:flex;align-items:center;gap:10px;}
+.st-l1 b{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nn{font-family:var(--mono);font-size:11px;padding:2px 6px;border-radius:5px;border:1px solid var(--hair);color:var(--ink2);}
+.nn.p-on{border-color:var(--accent);color:var(--accent2);}
+.st-l2{font-size:12.5px;line-height:1.4;color:var(--ink2);margin:6px 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.st-l3{display:flex;gap:12px;align-items:center;}
+.st-l3 code{font-size:11px;}
+.st-l3 em{font-style:normal;font-size:11.5px;color:var(--ink2);margin-left:auto;padding:1px 8px;border-radius:5px;background:var(--surface2);}
+
+/* two columns */
+.nv-cols{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:40px;}
+.pv .sum{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;}
+.pv .sum-head{display:none;}
+.pv .sum-grid{border-top:1px solid var(--line);}
+.pv .sum-row{grid-template-columns:168px 1fr;gap:16px;padding:13px 0;border-top:0;border-bottom:1px solid var(--line);}
+.pv .sum-row dt{font-size:13px;color:var(--ink3);padding-top:1px;}
+.pv .sum-row dd{font-size:14px;line-height:1.5;color:var(--ink);}
+.pv.lead-brief .sum-situation,.pv.lead-brief .sum-assessment{display:none;}
+.p-sum{margin:0;border-top:1px solid var(--line);}
+.p-sum div{display:grid;grid-template-columns:168px 1fr;gap:16px;padding:13px 0;border-bottom:1px solid var(--line);}
+.p-sum dt{font-size:13px;color:var(--ink3);}
+.p-sum dd{margin:0;font-size:14px;line-height:1.5;color:var(--ink);}
+
+.p-ev{border-top:1px solid var(--line);}
+.p-evr{display:grid;grid-template-columns:96px minmax(0,1fr) 18px;gap:16px;align-items:start;padding:14px 4px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;}
+.p-evr:hover{background:var(--on-glass);}
+.p-evrole{font-size:12px;color:var(--ink3);padding-top:2px;}
+.p-evtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.p-evtop b{font-weight:500;font-size:13.5px;}
+.p-evtop code{font-size:11.5px;}
+.p-evr p{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--ink2);}
+.p-evr i{font-size:16px;color:var(--ink4);padding-top:2px;}
+.pt{font-family:var(--mono);font-size:10.5px;padding:1px 5px;border-radius:4px;background:var(--surface3);color:var(--ink2);}
+.p-evfoot{display:flex;align-items:center;gap:16px;margin-top:16px;}
+.p-evfoot span{font-size:12px;color:var(--ink3);}
+.p-btn{all:unset;cursor:pointer;font-size:13px;font-weight:500;padding:8px 14px;border-radius:9px;background:var(--surface3);color:var(--ink);}
+
+/* side */
+.nv-side{padding-top:40px;display:flex;flex-direction:column;gap:32px;}
+.side-sec .sec-h{margin-bottom:12px;}
+.p-fx{display:flex;flex-direction:column;gap:9px;}
+.p-fxr,.lg{display:grid;grid-template-columns:minmax(0,1fr) 88px 84px;gap:12px;align-items:center;}
+.p-fxr span,.lg span{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.p-fxr code,.lg code{text-align:right;font-size:12px;color:var(--ink);}
+.p-fxr.p-off span{color:var(--ink3);}
+.p-fxr.p-off code{color:var(--ink3);font-size:11px;}
+.p-fxr.p-off .p-bar{background:repeating-linear-gradient(90deg,var(--surface3) 0 3px,transparent 3px 6px);}
+.p-bar{height:4px;border-radius:2px;background:var(--surface3);overflow:hidden;}
+.p-bar i{display:block;height:100%;border-radius:2px;background:var(--ink3);}
+.side-note{font-size:12px;color:var(--ink3);line-height:1.5;margin:12px 0 0;}
+.side-note b{font-weight:500;color:var(--ink);}
+.ac-row{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);}
+.ac-row:first-of-type{border-top:1px solid var(--line);}
+.ac-row:hover b{color:var(--accent2);}
+.ac-row b{display:block;font-weight:500;font-size:13.5px;}
+.ac-row small{display:block;font-family:var(--mono);font-size:11px;color:var(--ink3);margin-top:2px;}
+.ac-row em{font-style:normal;font-size:12px;color:var(--ink3);}
+.p-dot{width:8px;height:8px;border-radius:50%;background:var(--ink);}
+.p-dot.p-clu{background:var(--accent);}
+.p-dot.p-sq{border-radius:2px;background:none;border:1.5px solid var(--ink2);}
+.tone-bar{height:8px;border-radius:4px;background:var(--surface3);overflow:hidden;}
+.tone-bar i{display:block;height:100%;background:var(--ink2);}
+.tone-k{display:flex;gap:16px;margin-top:8px;font-size:12px;color:var(--ink3);}
+.tone-k b{font-family:var(--mono);font-weight:400;color:var(--ink);}
+.langs{display:flex;flex-direction:column;gap:9px;margin-top:18px;}
+.p-unk{border-radius:12px;padding:16px 18px;border:1px dashed var(--hair);}
+.p-unk-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;margin-bottom:10px;}
+.p-unk-h i{font-size:16px;color:var(--ink3);}
+.p-unk ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;}
+.p-unk li{font-size:13px;line-height:1.45;color:var(--ink2);}
+.p-unk li b{font-weight:500;color:var(--ink);}
+.p-unk p{margin:12px 0 0;font-size:12px;color:var(--ink3);}
+.p-acts{display:flex;flex-direction:column;gap:6px;}
+.p-act{all:unset;cursor:pointer;display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--on-glass);font-size:13.5px;}
+.p-act i{font-size:16px;color:var(--ink2);}
+.p-act em{font-style:normal;font-size:12px;color:var(--ink3);}
+.p-act.p-pri{background:var(--ink);color:var(--bg);}
+.p-act.p-pri i,.p-act.p-pri em{color:rgba(9,9,11,.6);}
+
+/* timeline */
+.tv-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:28px 0 4px;}
+.tst{padding:0 24px;border-left:1px solid var(--line);}
+.tst:first-child{padding-left:0;border-left:none;}
+.tst small{display:block;font-size:13px;color:var(--ink3);}
+.tst b{display:block;font-family:var(--mono);font-weight:400;font-size:26px;letter-spacing:-.02em;margin:8px 0 6px;}
+.tst span{display:block;font-size:12.5px;color:var(--ink2);line-height:1.4;}
+.tl-fig{padding-top:36px;}
+.tl-svg{display:block;width:100%;height:auto;overflow:visible;}
+.tl-svg text{font-family:var(--mono);}
+.p-tltitle{font-family:var(--sans)!important;font-size:15px;font-weight:500;fill:var(--ink);}
+.tl-key{font-size:11px;fill:var(--ink3);}
+.k-acc{fill:var(--accent);} .k-n{fill:var(--ink4);}
+.tl-grid{stroke:var(--line2);}
+.tl-yl,.tl-xl{font-size:11px;fill:var(--ink3);}
+.tl-tk{stroke:var(--ink4);}
+.p-tlbar{fill:var(--ink4);}
+.p-tlbar.p-acc{fill:var(--accent);}
+.tl-ann{font-size:11px;fill:var(--ink2);}
+.tl-ev{stroke:var(--ink2);stroke-dasharray:2 3;}
+.tl-evl{font-family:var(--sans)!important;font-size:12px;fill:var(--ink);}
+.tl-evs{font-size:11px;fill:var(--ink3);}
+.tl-now{stroke:var(--accent);stroke-opacity:.5;}
+.tl-lane{stroke:var(--line2);}
+.tl-ln{font-family:var(--sans)!important;font-size:13px;fill:var(--ink);}
+.tl-lc{font-size:11px;fill:var(--ink3);}
+.tl-cell{fill:var(--ink3);}
+.tl-step{fill:none;stroke:var(--ink);stroke-width:1.25;stroke-opacity:.55;}
+.tl-first{fill:var(--bg);stroke:var(--ink);stroke-width:1.5;}
+.tl-lag{font-size:11px;fill:var(--ink);text-anchor:end;paint-order:stroke;stroke:var(--surface);stroke-width:4px;}
+.tv-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;padding-top:40px;}
+.tv-col{display:flex;flex-direction:column;gap:32px;}
+.chain{margin:0;padding:0;list-style:none;border-top:1px solid var(--line);}
+.chain li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);}
+.chain b{display:block;font-weight:500;font-size:13.5px;}
+.chain small{display:block;font-family:var(--mono);font-size:11px;color:var(--ink3);margin-top:2px;}
+.chain code{color:var(--ink);}
+.ch-dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ink);}
+.evt{display:grid;grid-template-columns:20px 1fr;gap:10px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.evt i{font-size:16px;color:var(--ink2);}
+.evt b{display:block;font-weight:500;font-size:14px;}
+.evt small{display:block;font-family:var(--mono);font-size:11px;color:var(--ink3);margin-top:2px;}
+.evt p{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--ink2);}
+
+/* density */
+.pv.d-executive .pv-a{display:none!important;}
+.nv-empty{padding:48px 0 16px;max-width:60ch;}
+.nv-empty h1{font-size:26px;font-weight:500;letter-spacing:-.02em;margin:0 0 12px;}
+.nv-empty p,.nv-none{font-size:14px;line-height:1.55;color:var(--ink2);margin:0;}
+.nv-claims{padding-top:32px;}
+.nv-working{padding-top:56px;margin-top:48px;border-top:1px solid var(--line);}
+.nv-working .sec-h{margin-bottom:24px;}
+.pv-limits .limits{margin:0;padding:0;border:0;background:none;box-shadow:none;}
+.pv-limits .limits-head{font-size:14px;font-weight:500;color:var(--ink);margin-bottom:10px;}
+.pv-limits .limits-grid{display:flex;flex-direction:column;gap:10px;}
+.pv-limits .limit{padding:0;border:0;background:none;}
+.pv-limits .limit-t{font-size:13px;font-weight:500;color:var(--ink);}
+.pv-limits .limit-d{font-size:12.5px;line-height:1.45;color:var(--ink2);margin-top:2px;}
+.pv-limits:empty{display:none;}
+.tl-host{min-height:200px;}
+/* narrow sheets: the post list open, or a small window */
+@container (max-width:1080px){
+  .nv-answer,.nv-cols{grid-template-columns:minmax(0,1fr);gap:32px;}
+  .nv-verdict{max-width:520px;}
+  .nv-facts{grid-template-columns:minmax(0,1fr);gap:16px;}
+  .tv-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:24px;}
+  .tst:nth-child(3){border-left:none;padding-left:0;}
+  .tv-cols{grid-template-columns:minmax(0,1fr);}
+  .nv-since{flex-direction:column;align-items:flex-start;gap:12px;}
+}
+@container (max-width:760px){
+  .pv{padding:20px 20px 40px;}
+  .st-wrap{grid-template-columns:minmax(0,1fr);}
+  .st-lab{border-right:none;height:auto;padding-bottom:4px;}
+  .st-lab.st-axl{display:none;}
+  .nv-find h1{font-size:24px;}
+  .pv .sum-row{grid-template-columns:1fr;gap:4px;}
+  .p-evr{grid-template-columns:minmax(0,1fr) 18px;}
+  .p-evrole{grid-column:1/-1;}
+}
+@media print{.pv-tools,.p-acts,.p-evfoot{display:none!important;}}
 </style>
 </head>
 <body>
@@ -2816,8 +3079,13 @@ function saveHist(h){try{localStorage.setItem(HIST_KEY,JSON.stringify(h.slice(0,
    appears in the rail rather than vanishing. Completed later by finishCase(). */
 function addHist(q){
   var id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  /* The previous finished run of the same query is kept as a snapshot on the
+     new entry, so the Narrative page can say what moved since then. */
+  var old=loadHist().filter(function(x){return x.q===q&&x.state==='done';})[0];
+  var prev=old?{ts:old.ts,docs:old.docs||0,score:(old.score===undefined?null:old.score),
+                band:old.band||null,plats:old.plats||null}:null;
   var h=loadHist().filter(function(x){return x.q!==q;});
-  h.unshift({id:id,q:q,ts:Date.now(),state:'running'});
+  h.unshift({id:id,q:q,ts:Date.now(),state:'running',prev:prev});
   // Evict the payloads of any case that just fell off the end of the index,
   // otherwise IndexedDB grows without limit behind a bounded list.
   loadHist().slice(CASE_MAX-1).forEach(function(x){if(x.id)caseDrop(x.id);});
@@ -2832,6 +3100,7 @@ function finishCase(id,data){
   e.state='done';e.band=t.band||null;e.score=(t.score===undefined?null:t.score);
   e.docs=(data.totals||{}).mentions||0;
   e.dropped=r.dropped||0;
+  e.plats=Object.keys(data.platforms||{}).filter(function(k){return((data.platforms[k]||{}).results||[]).length;});
   saveHist(h);renderRailHist();
   casePut(id,data);
 }
@@ -3190,6 +3459,8 @@ function plainSearch(q){
    thing this pane must never do is show a number that is still being computed
    as though it were final. */
 function reportPending(data){
+  // While the analysis runs the posts are the evidence on screen: show them.
+  var sp0=$('split');if(sp0)sp0.classList.remove('solo');
   var t=data.totals||{},r=data.relevance||{};
   var kept=t.mentions||0, dropped=r.dropped||0;
   var srcs=Object.keys(data.platforms||{}).filter(function(k){
@@ -5282,6 +5553,25 @@ function renderReport(data){
   var t=data.totals||{};var s=data.sentiment||{};
   var html='';
 
+  /* Narrative and Timeline are reading pages (Dec 2026). Each owns the whole
+     sheet and its own content: the Narrative page answers first and carries
+     the summary, the finding's parts, the limits and, under Investigation
+     density, every measure in full (renderWorking); the Timeline page is
+     timing and movement only. The post list opens beside either on request.
+     Entities keeps the report-and-grid layout below. */
+  var sp=$('split');
+  if(activeMode!=='entities'){
+    if(sp)sp.classList.toggle('solo',!homePosts);
+    $('report').innerHTML=activeMode==='timeline'?renderTimePage(data):renderHome(data);
+    wireHome(data);
+    revealReport();
+    applyBrief();
+    restoreTabScroll();
+    return;
+  }
+  if(sp)sp.classList.remove('solo');
+  if(homeRO){try{homeRO.disconnect();}catch(e){}homeRO=null;}
+
   // Query bubble
   html+='<div class="report-query">'+esc(data.query)+'</div>';
 
@@ -5400,39 +5690,16 @@ function renderReport(data){
     $('report').innerHTML=html; wireEntityMap(data); wireTimeline(data);
     restoreTabScroll(); return;
   }
-  if(activeMode==='timeline'){
-    /* renderTimelineView draws its own Velocity block and its own dated
-       events list, with those events plotted on the same axis. Rendering the
-       standalone versions here as well printed each of them twice. */
-    html+=renderTimelineView(data);
-      html+=renderPropagationBlock(data);
+  /* Narrative and Timeline returned above; only Entities reaches here. */
+}
 
-      // Source mix
-      var mix=data.source_mix||[];
-      if(mix.length){
-        html+='<div class="report-section">'+
-          '<div class="report-section-title"><i class="ti ti-sources"></i>Source Mix</div>'+
-          '<div class="src-pills">'+
-            mix.slice(0,10).map(function(s_){
-              var m=pm(s_.platform);
-              var stResult=lastData&&lastData.platforms&&lastData.platforms[s_.platform]&&lastData.platforms[s_.platform].results;
-              var st=stResult&&stResult[0]?stResult[0].source_type:'';
-              return'<div class="src-pill">'+
-                '<div class="src-dot" style="background:'+m.c+'"></div>'+
-                esc(m.n)+
-                '<span class="src-n">'+s_.count+'</span>'+
-                (st&&st!=='social'?'<span class="src-type '+st+'">'+esc(SRC_LABELS[st]||st)+'</span>':'')+
-              '</div>';
-            }).join('')+
-          '</div>'+
-        '</div>';
-      }
-
-    html+=reportFooter();
-    $('report').innerHTML=html; wireTimeline(data);
-    restoreTabScroll(); return;
-  }
-
+/* The working behind the Narrative page: the finding in full and every
+   measure behind it, shown under Investigation density. */
+function renderWorking(data){
+  var t=data.totals||{};var s=data.sentiment||{};
+  var html='';
+  html+=renderFinding(data);
+  html+=renderWindowNote(data);
   // ── NARRATIVE (default) — what is being said, and how hard ──────────────
   // The scored assessment, now supporting the finding rather than being it.
   html+=renderThreatBlock(data);
@@ -5595,12 +5862,7 @@ function renderReport(data){
 
   // Which narrative amplified which, and which never reached the public domain.
   html+=renderAmplification(data);
-
-  html+=reportFooter();
-  $('report').innerHTML=html;
-  revealReport();
-  applyBrief();
-  restoreTabScroll();
+  return html;
 }
 
 /* Staggered arrival for the report's top-level blocks, and a count-up on the
@@ -6968,6 +7230,14 @@ function briefSummary(src){
    re-applied from state rather than re-fetched. Switching tabs while it was in
    flight used to strand three skeleton bars that never resolved. */
 function applyBrief(){
+  /* The Narrative page leads with the brief's situation and assessment once
+     the brief exists; until then it leads with the finding's own claim. */
+  var hl=$('homeLead');
+  if(hl&&lastData&&briefState!=='loading'&&typeof homeLeadHTML==='function'){
+    var L=homeLeadHTML(lastData);
+    if(L.html){hl.innerHTML=L.html;hl.className=L.len>240?'long':'';}
+    var hp=$('homePage');if(hp)hp.classList.toggle('lead-brief',!!L.brief);
+  }
   var el=$('briefBody');if(!el)return;
   if(briefState==='loading')return;         // skeletons are already correct
   if(briefHTML)el.innerHTML=briefHTML;
@@ -7905,6 +8175,14 @@ var ACTS={
   xgnar:function(el){XG.narrative(el.getAttribute('data-v'));renderInspector();if(view!=='graph')setView('graph');},
   xgwatch:function(){openWatch();var w=$('wlQuery');if(w&&lastQ)w.value=lastQ;},
   xgprint:function(){openReport();},
+  density:function(el){var v=el.getAttribute('data-v');if(!/^(executive|analyst|investigation)$/.test(v))return;
+    homeDensity=v;try{localStorage.setItem('xtag-density',v);}catch(e){}
+    if(lastData){rememberTabScroll();renderReport(lastData);}},
+  tlunit:function(el){tlUnit=el.getAttribute('data-v')==='days'?'days':'hours';if(lastData)renderReport(lastData);},
+  homeposts:function(){if(window.innerWidth<860){toggleGridView();return;}setHomePosts(!homePosts);},
+  goclu:function(el){XG.cluster(el.getAttribute('data-v'));renderInspector();if(view!=='graph')setView('graph');},
+  homemail:function(){openSubscribe();},
+  homejson:function(){downloadDossierJSON();},
   watch:function(){openWatch();},
   closewatch:function(){closeWatch();},
   theme:function(){toggleTheme();},
@@ -8106,6 +8384,730 @@ window.EMAP = EMAP;
 window.cancelSearch = cancelSearch;
 window.toggleTransparency = toggleTransparency;
 
+/* ═══ HOME — the Narrative and Timeline pages (Dec 2026) ═════════════════════
+   Narrative is the page an analyst lands on: the answer first, then the
+   narratives on one time axis, then the working. Timeline is when it happened
+   and how it moved. Both are reading pages that take the whole sheet; the post
+   list opens beside them on request. Every figure is read from the payload,
+   and anything the payload does not carry is said to be unknown, never zero. */
+
+var homeDensity=(function(){
+  try{var v=localStorage.getItem('xtag-density');
+    return /^(executive|analyst|investigation)$/.test(v)?v:'analyst';}catch(e){return'analyst';}
+})();
+var tlUnit='auto';
+var homePosts=false;
+var homeRO=null;
+
+var H_DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var H_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function hPad(n){return(n<10?'0':'')+n;}
+function hDay(ms){var d=new Date(ms);return H_DAYS[d.getDay()]+' '+d.getDate()+' '+H_MON[d.getMonth()]+', '+hPad(d.getHours())+':'+hPad(d.getMinutes());}
+function hShort(ms){var d=new Date(ms);return H_DAYS[d.getDay()]+' '+hPad(d.getHours())+':'+hPad(d.getMinutes());}
+function hDate(ms){var d=new Date(ms);return H_DAYS[d.getDay()]+' '+d.getDate()+' '+H_MON[d.getMonth()];}
+function hCap(s){s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);}
+function hPl(n,one,many){return n+' '+(n===1?one:(many||one+'s'));}
+function hKey(r,pid){
+  var p=r.platform||pid||'?',a=String(r.author||'').trim().toLowerCase();
+  if(a)return p+':'+a;
+  var h='';try{h=new URL(r.url).hostname.toLowerCase();}catch(e){}
+  return p+':'+(h||'unknown');
+}
+function hHost(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return'';}}
+function hState(r,pid){return r.credibility==='state'||r.source_type==='state_media'||pid==='state_media';}
+function hName(r){return r.author||hHost(r.url)||'unknown';}
+function hSafeUrl(u){return /^https?:\/\//i.test(String(u||''))?u:'';}
+
+/* The moment the payload describes. The scorer stamps it; a restored case is
+   a record of when it was captured; a live one is now. */
+function hRef(data){
+  var a=parseTs((data.threat||{}).assessed_at)||parseTs(data.generated_at);
+  if(a)return +a;
+  return restoredAt||Date.now();
+}
+
+/* One pass over the corpus, shared by both pages. */
+function hModel(data){
+  var ref=hRef(data),days=(data.window||{}).days||0;
+  var w0=days?ref-days*864e5:-Infinity;
+  var docs=[],byUrl={},dated=[],inwin=[],before=0,undated=0;
+  Object.keys(data.platforms||{}).forEach(function(pid){
+    ((data.platforms[pid]||{}).results||[]).forEach(function(r){
+      var t=parseTs(r.timestamp),d={r:r,pid:r.platform||pid,t:t?+t:null,key:hKey(r,pid)};
+      docs.push(d);if(r.url)byUrl[r.url]=d;
+      if(d.t===null){undated++;return;}
+      dated.push(d);
+      if(d.t<w0){before++;return;}
+      d.tc=Math.min(d.t,ref);inwin.push(d);
+    });
+  });
+  inwin.sort(function(a,b){return a.t-b.t;});
+  var co=data.coordination||{},cmap={};
+  (co.clusters||[]).forEach(function(c,i){(c.actors||[]).forEach(function(a){
+    a=String(a).toLowerCase();if(cmap[a]===undefined)cmap[a]=i;});});
+  return {ref:ref,w0:w0,docs:docs,byUrl:byUrl,dated:dated,inwin:inwin,before:before,undated:undated,cmap:cmap};
+}
+
+/* SITUATION and ASSESSMENT out of the written brief, as plain text. Same
+   field grammar briefSummary() reads; markdown is dropped, not rendered. */
+function briefFields(src){
+  if(!src)return null;
+  var want={SITUATION:1,'DOMINANT NARRATIVE':1,'KEY ACTORS':1,'COORDINATION RISK':1,ASSESSMENT:1};
+  var got={},cur=null,n=0;
+  String(src).replace(/\r/g,'').split('\n').forEach(function(raw){
+    var line=raw.trim();
+    var bare=line.replace(/^#{1,4}\s+/,'').replace(/^[-*•]\s+(?=\*\*)/,'');
+    var m=bare.match(/^\*{0,2}\s*([A-Za-z][A-Za-z ]+?)\s*(?::\s*\*\*|\*\*\s*:|:)\s*(.*)$/);
+    var k=m?m[1].toUpperCase().replace(/\s+/g,' '):'';
+    if(m&&want[k]){if(!got[k]){got[k]=[];n++;}cur=k;if(m[2])got[k].push(m[2]);return;}
+    if(cur&&line)got[cur].push(line);
+  });
+  if(n<3)return null;
+  var out={};
+  Object.keys(got).forEach(function(k){
+    out[k]=got[k].join(' ').replace(/\*\*|__|`/g,'').replace(/(^|\s)[*_]([^*_]+)[*_]/g,'$1$2').replace(/\s+/g,' ').trim();
+  });
+  return out;
+}
+
+function homeLeadHTML(data){
+  var b=briefFields(data._brief);
+  if(b&&b.SITUATION){
+    return {html:esc(b.SITUATION)+(b.ASSESSMENT?' <span>'+esc(b.ASSESSMENT)+'</span>':''),brief:true,
+            len:(b.SITUATION+(b.ASSESSMENT||'')).length};
+  }
+  var cl=[];try{cl=findingClauses(data)||[];}catch(e){cl=[];}
+  var c=cl.filter(function(x){return x.k==='claim';})[0];
+  var t=c?c.t:'';
+  return {html:esc(t),brief:false,len:t.length};
+}
+
+/* ── shared chrome ─────────────────────────────────────────────────────── */
+function homeHead(data,M,seg){
+  var t=data.totals||{},rel=data.relevance||{},w=data.window||{};
+  var coll=rel.collected||rel.examined||((rel.kept||0)+(rel.dropped||0));
+  var meta='<b>'+esc(data.query||'')+'</b>'+
+    (w.days?'<span>Last '+(w.days===1?'24 hours':w.days+' days')+'</span>':'')+
+    '<span>'+(t.mentions||0)+' posts'+(coll>(t.mentions||0)?' kept of '+Number(coll).toLocaleString('en-GB')+' collected':'')+'</span>'+
+    (t.platforms_with_results?'<span>'+hPl(t.platforms_with_results,'platform')+'</span>':'')+
+    '<span>'+(restoredAt?'Captured ':'As of ')+esc(hDay(M.ref))+'</span>';
+  var posts='<button type="button" class="pv-posts'+(homePosts?' p-on':'')+'" data-act="homeposts" aria-pressed="'+(homePosts?'true':'false')+'">'+
+    '<i class="ti ti-layout-sidebar-right" aria-hidden="true"></i>'+(homePosts?'Hide posts':'Posts')+'<code>'+(t.mentions||0)+'</code></button>';
+  return '<header class="pv-head"><div class="pv-meta">'+meta+'</div><div class="pv-tools">'+seg+posts+'</div></header>';
+}
+function homeSeg(act,opts,on,label){
+  return '<div class="seg" role="group" aria-label="'+esc(label)+'">'+opts.map(function(o){
+    var dis=o.length>2&&o[2];
+    return '<button type="button" class="seg-b'+(o[0]===on?' p-on':'')+'" data-act="'+act+'" data-v="'+o[0]+'"'+
+      (o[0]===on?' aria-pressed="true"':' aria-pressed="false"')+(dis?' disabled title="'+esc(dis)+'"':'')+'>'+o[1]+'</button>';
+  }).join('')+'</div>';
+}
+function homeRestored(){
+  if(!restoredAt)return'';
+  return '<div class="restored-bar"><i class="ti ti-history" aria-hidden="true"></i>'+
+    '<span>Captured '+esc(new Date(restoredAt).toLocaleString())+' · '+esc(relTime(restoredAt))+
+    '. Restored from your own machine — no sources were queried and nothing was spent. '+
+    'Re-running collects the corpus again from scratch.</span>'+
+    '<button type="button" class="rb-btn" data-act="rerun">Re-run now</button></div>';
+}
+function homeBar(label,val,pct,title){
+  return '<div class="p-fxr"'+(title?' title="'+esc(title)+'"':'')+'><span>'+esc(label)+'</span>'+
+    '<div class="p-bar"><i style="width:'+Math.max(0,Math.min(100,pct||0)).toFixed(1)+'%"></i></div><code>'+val+'</code></div>';
+}
+function homeSec(h,note,body,cls){
+  return '<section class="side-sec'+(cls?' '+cls:'')+'"><div class="sec-h"><h3>'+h+'</h3>'+(note?'<span>'+note+'</span>':'')+'</div>'+body+'</section>';
+}
+
+/* ══ NARRATIVE (home) ═══════════════════════════════════════════════════ */
+function renderHome(data){
+  var M=hModel(data),t=data.totals||{},th=data.threat||{},co=data.coordination||{};
+  var vel=data.velocity||{},nar=data.narratives||[],ev=data.events||[];
+  var clusters=co.clusters||[];
+  var h='';
+  var lead=homeLeadHTML(data);
+  h+='<div class="pv d-'+homeDensity+(lead.brief?' lead-brief':'')+'" id="homePage">';
+  h+=homeRestored();
+  h+=renderAiDown(data);
+  h+=homeHead(data,M,homeSeg('density',[['executive','Executive'],['analyst','Analyst'],['investigation','Investigation']],homeDensity,'Density'));
+
+  if(!t.mentions){
+    h+='<section class="nv-empty"><h1>No post in the window matched this query.</h1>'+
+       '<p>That is a statement about what was collected, not about whether the story exists. '+
+       'Widen the window or rephrase the query, and check the coverage notes below.</p></section>';
+    h+='<div class="nv-cols"><div class="nv-main"></div><div class="nv-side">'+homeUnknown(data,M)+renderLimits(data)+homeNext(data)+'</div></div></div>';
+    return h;
+  }
+
+  /* 1. The answer */
+  h+='<section class="nv-answer"><div class="nv-find"><div class="eyebrow">The finding</div>';
+  h+='<h1 id="homeLead" class="'+(lead.len>240?'long':'')+'">'+(lead.html||'')+'</h1>';
+  h+='<div class="nv-facts">'+homeFacts(data,M)+'</div></div>';
+  h+=homeVerdict(data);
+  h+='</section>';
+  h+=renderLangGap(data);
+
+  /* 2. What moved since the last run */
+  h+=homeSince(data,M);
+
+  /* 3. The narratives on one axis — the moment of the page */
+  if(nar.length){
+    h+='<section class="nv-sec"><div class="sec-h"><h2>Narratives</h2>'+
+       '<span>Dots are the posts the narrative step cited. Size is engagement.</span></div>';
+    h+='<div class="st-wrap" id="homeStrip">';
+    nar.slice(0,4).forEach(function(n,i){
+      var cnt=Number(n.count)||0,cited=(n.doc_urls||[]).length;
+      var shown=Math.max(cnt,cited);
+      var chips='<code>'+hPl(shown,'post')+'</code>'+
+        (t.mentions&&shown?'<code>'+Math.round(shown/t.mentions*100)+'%</code>':'')+
+        (n.velocity?'<code>'+esc(n.velocity)+'</code>':'')+
+        (n.framing&&n.framing!=='neutral'?'<em>'+esc(n.framing)+'</em>':'');
+      h+='<div class="st-lab"><div class="st-l1"><span class="nn'+(i===0?' p-on':'')+'">N'+(i+1)+'</span><b>'+esc(n.label||'Narrative '+(i+1))+'</b></div>'+
+         (n.key_claim?'<div class="st-l2">'+esc(n.key_claim)+'</div>':'')+
+         '<div class="st-l3">'+chips+'</div></div>'+
+         '<div class="st-plot" data-n="'+i+'"></div>';
+    });
+    h+='<div class="st-lab st-axl"></div><div class="st-plot st-axis" data-n="axis"></div>';
+    h+='</div>';
+    var cap=nar.slice(0,4).map(function(n,i){
+      var cnt=Number(n.count)||0,cited=(n.doc_urls||[]).length;
+      return cnt>cited?'N'+(i+1)+' cites '+cited+' of its '+cnt+' posts':'';
+    }).filter(Boolean);
+    var inN=nar.reduce(function(a,n){return a+Math.max(Number(n.count)||0,(n.doc_urls||[]).length);},0);
+    h+='<p class="pv-cap">'+(cap.length?cap.join(', ')+'. ':'')+
+       (t.mentions>inN?(t.mentions-inN)+' posts sit in no narrative.':'')+
+       (nar.length>4?' '+(nar.length-4)+' smaller narratives are listed under Investigation.':'')+'</p>';
+    h+='</section>';
+  }else{
+    h+='<section class="nv-sec"><div class="sec-h"><h2>Narratives</h2></div>'+
+       '<p class="nv-none">No distinct narrative clusters were identified in this corpus.</p></section>';
+  }
+  if(data.pipeline)h+='<div class="pv-a nv-claims">'+renderClaimsBlock(data.pipeline)+'</div>';
+
+  /* 4. Working: summary and evidence beside the drivers */
+  h+='<div class="nv-cols"><div class="nv-main">';
+  h+='<section class="nv-sec"><div class="sec-h"><h2>Summary</h2><span>Written by the analysis step from the posts in this case</span></div>'+
+     renderSummary(data)+'</section>';
+  h+=homeEvidence(data,M);
+  h+='</div><div class="nv-side">';
+  h+=homeFactors(data);
+  h+=homeCarriers(data,M);
+  h+=homeTone(data,M);
+  h+=homeUnknown(data,M);
+  h+='<div class="pv-limits">'+renderLimits(data)+'</div>';
+  h+=homeNext(data);
+  h+='</div></div>';
+
+  if(homeDensity==='investigation'){
+    h+='<section class="nv-working"><div class="sec-h"><h2>The working</h2>'+
+       '<span>Every measure behind the page above, in full</span></div>'+renderWorking(data)+'</section>';
+  }
+  h+='</div>';
+  return h;
+}
+
+function homeFacts(data,M){
+  var co=data.coordination||{},vel=data.velocity||{},ev=data.events||[];
+  var clusters=co.clusters||[],f=[];
+  if(ev.length){
+    var e0=ev.slice().sort(function(a,b){return(+(parseTs(b.date)||0))-(+(parseTs(a.date)||0));})[0];
+    var ed=parseTs(e0.date);
+    f.push(['ti-calendar-event',hPl(ev.length,'real-world event'),
+      esc(e0.label||e0.title||'')+(ed?', '+esc(/T|:/.test(String(e0.date))?hDay(+ed):hDate(+ed)):'')]);
+  }else{
+    f.push(['ti-calendar-off','No offline event','Nothing in the corpus evidences an event off the platforms. Absence of evidence, not of events.']);
+  }
+  if(clusters.length){
+    var acc=clusters.reduce(function(a,c){return a+(c.actor_count||0);},0);
+    var s=hPl(acc,'account')+' in '+hPl(clusters.length,'cluster')+' post in step';
+    if(co.risk==='low'||co.risk==='medium'||co.risk==='high')
+      s+=', '+co.risk+' against a matched baseline'+(co.baseline_ratio?' ('+co.baseline_ratio+'×)':'');
+    else s+='. No matched baseline, so read it as a magnitude';
+    var re=co.reach||{};
+    if(re.manufactured_share!==null&&re.manufactured_share!==undefined)
+      s+='. '+(re.manufactured_share*100).toFixed(re.manufactured_share<.05?1:0)+'% of measurable reach is the clusters\' own';
+    f.push(['ti-users-group','Coordinated',esc(s)]);
+  }else if(co.coordination_score!==undefined&&co.coordination_score!==null){
+    f.push(['ti-users','No coordinated cluster','None was found in this corpus.']);
+  }else{
+    f.push(['ti-progress-help','Coordination not measured','The detector did not run on this case.']);
+  }
+  var b=vel.acceleration_basis||{};
+  if(vel.acceleration){
+    var vs=b.low_volume?'Too few posts in the last 24 hours to call a trend':
+      (b.recent_6h!==undefined?hPl(b.recent_6h,'post')+' in the last 6 hours, '+b.prior_18h+' in the 18 before':'');
+    f.push([vel.acceleration==='declining'?'ti-trending-down':vel.acceleration==='accelerating'?'ti-trending-up':'ti-minus',
+      b.low_volume?'Trend not called':hCap(vel.acceleration),esc(vs)]);
+  }else{
+    f.push(['ti-progress-help','Trend not measured','No dated posts to measure it from.']);
+  }
+  return f.map(function(x){
+    return '<div class="fact"><i class="ti '+x[0]+'" aria-hidden="true"></i><div><b>'+x[1]+'</b><span>'+x[2]+'</span></div></div>';
+  }).join('');
+}
+
+function homeVerdict(data){
+  var th=data.threat||{},co=data.coordination||{},vel=data.velocity||{};
+  var unknown=(th.band==='unknown'||th.score===undefined||th.score===null);
+  var h='<aside class="nv-verdict">';
+  if(unknown){
+    h+='<div class="vd-top"><div class="vd-n">—</div><div class="vd-b"><b>Threat not scored</b>'+
+       '<small>Too little evidence to place it on the scale</small></div></div>';
+  }else{
+    var sc=Math.round(Number(th.score));
+    var hot=/^(elevated|high|critical)$/.test(th.band||'');
+    h+='<div class="vd-top"><div class="vd-n">'+sc+'</div><div class="vd-b"><b><span class="amb'+(hot?'':' cool')+'"></span>Threat, '+esc(th.band||'')+'</b>'+
+       '<small>Composite of '+(th.factors?hPl((th.factors||[]).filter(function(f){return f.available;}).length,'measured signal'):'measured signals')+', 0 to 100</small></div></div>';
+    h+='<div class="vd-scale"><div class="vd-track">'+[18,35,55,75].map(function(x){return'<span class="vd-t" style="left:'+x+'%"></span>';}).join('')+
+       '<span class="vd-fill" style="width:'+Math.max(0,Math.min(100,sc))+'%"></span><span class="vd-mark" style="left:'+Math.max(0,Math.min(100,sc))+'%"></span></div>'+
+       '<div class="vd-lab"><span style="left:0">0</span><span style="left:18%">18</span><span style="left:35%">35</span><span style="left:55%">55</span><span style="left:75%">75</span><span style="right:0">100</span></div></div>';
+  }
+  var cf=findingConfidence(data);
+  var ds=(th.confidence_drivers||[]).filter(function(d){return Number(d.value)<0.99;})
+    .sort(function(a,b){return Number(a.value)-Number(b.value);});
+  var cn=ds.length?'Held down by '+String(ds[0].label||'').toLowerCase()+'. '+(String(ds[0].detail||'').split('. ')[0].replace(/\.$/,'')+'.')
+                  :(cf.docs?'Based on '+hPl(cf.docs,'post')+' in this case':'');
+  h+='<div class="vd-row"><span>Confidence</span><b>'+esc(hCap(cf.word))+(cf.value!==null&&cf.value!==undefined?' · '+esc(cf.value):'')+'</b>'+
+     (cn?'<small'+(ds.length?' title="'+esc(ds[0].detail||'')+'"':'')+'>'+esc(cn)+'</small>':'')+'</div>';
+  var cs=co.coordination_score;
+  h+='<div class="vd-row"><span>Coordination</span><b>'+(cs!==undefined&&cs!==null?Math.round(cs)+'/100':'Not measured')+'</b>'+
+     (cs!==undefined&&cs!==null?'<small>'+(co.risk==='low'||co.risk==='medium'||co.risk==='high'?esc(hCap(co.risk))+' against a matched baseline':'No matched baseline, read as a magnitude')+'</small>':'')+'</div>';
+  var w=vel.windows||{},b=vel.acceleration_basis||{};
+  h+='<div class="vd-row"><span>Volume</span><b>'+(vel.acceleration?(b.low_volume?'Trend not called':esc(hCap(vel.acceleration))):'Not measured')+'</b>'+
+     (w['1h']!==undefined?'<small>'+hPl(w['1h'],'post')+' in the last hour</small>':'')+'</div>';
+  h+='</aside>';
+  return h;
+}
+
+/* What moved since the last run of this query: the previous run's snapshot
+   (kept by addHist) and the server's narrative tracking, read together. */
+function homeSince(data,M){
+  var e=null;loadHist().forEach(function(x){if(x.id===currentCase)e=x;});
+  var p=e&&e.prev,t=data.totals||{},th=data.threat||{},bits=[];
+  var plats=Object.keys(data.platforms||{}).filter(function(k){return((data.platforms[k]||{}).results||[]).length;});
+  if(p){
+    var d=(t.mentions||0)-(p.docs||0);
+    bits.push(d>0?'<b>+'+d+'</b> posts':d<0?'<b>'+d+'</b> posts':'<b>No change</b> in posts');
+    if(p.plats){
+      var j=plats.filter(function(x){return p.plats.indexOf(x)<0;});
+      if(j.length)bits.push('<b>'+j.map(function(x){return esc(pm(x).n);}).join(', ')+'</b> joined');
+    }
+    if(p.score!==null&&p.score!==undefined&&th.score!==null&&th.score!==undefined&&Math.round(p.score)!==Math.round(th.score))
+      bits.push('Threat <b>'+Math.round(p.score)+' → '+Math.round(th.score)+'</b>');
+    (data.events||[]).forEach(function(ev){var et=parseTs(ev.date);
+      if(et&&+et>p.ts)bits.push('<b>New event</b> '+esc(ev.label||ev.title||''));});
+  }
+  var nt=data.narrative_tracking,c={};
+  if(nt&&typeof nt==='object'&&!nt.error){
+    var ns=ntArr(nt.narratives),maxObs=0;
+    ns.forEach(function(n){maxObs=Math.max(maxObs,Number(n&&n.observations)||1);});
+    if(maxObs>1)ntArr(nt.events).forEach(function(x){if(x&&x.kind)c[x.kind]=(c[x.kind]||0)+1;});
+  }
+  if(c.drift)bits.push('<b class="warn">'+hPl(c.drift,'narrative')+'</b> changed subject');
+  if(c.birth)bits.push('<b>'+hPl(c.birth,'new narrative')+'</b>');
+  if(c.growth)bits.push('<b>'+c.growth+' grew</b>');
+  if(c.contraction)bits.push('<b>'+c.contraction+' contracted</b>');
+  if(c.merge)bits.push('<b>'+hPl(c.merge,'merge')+'</b>');
+  if(c.split)bits.push('<b>'+hPl(c.split,'split')+'</b>');
+  if(c.death)bits.push('<b>'+c.death+' stopped</b>');
+  if(!bits.length)return'';
+  return '<section class="nv-since"><div class="since-h"><i class="ti ti-history" aria-hidden="true"></i>'+
+    (p?'Since this query last ran<code>'+esc(hDay(p.ts))+'</code>':'Since the last search of this query')+'</div>'+
+    '<div class="since-bits">'+bits.map(function(b){return'<span>'+b+'</span>';}).join('')+'</div></section>';
+}
+
+/* Six posts that explain the case, each picked for the role it plays. */
+function homeEvidence(data,M){
+  var prop=data.propagation||{},nar=data.narratives||[];
+  var picks=[],seen={};
+  function add(role,d){if(d&&!seen[d.r.url||d.r.id||(d.key+d.t)]){seen[d.r.url||d.r.id||(d.key+d.t)]=1;picks.push([role,d]);}}
+  var W=M.inwin;
+  if(!W.length)W=M.docs;
+  var archive=(prop.spread_hours||0)>24*90;
+  if(prop.origin&&!archive)add('Origin',W.filter(function(d){return d.pid===prop.origin&&d.t!==null;})[0]);
+  var co=data.coordination||{};
+  if((co.clusters||[]).length)add('Cluster C-1',W.filter(function(d){return M.cmap[d.key]===0;})[0]);
+  add('Most reach',W.slice().sort(function(a,b){return(Number(b.r.engagement)||0)-(Number(a.r.engagement)||0);})[0]);
+  add('State media',W.filter(function(d){return hState(d.r,d.pid);})[0]);
+  if(nar.length>1){
+    var n2=(nar[1].doc_urls||[]).map(function(u){return M.byUrl[u];}).filter(function(d){return d&&d.t!==null;})
+      .sort(function(a,b){return a.t-b.t;});
+    add('N2 first',n2[0]);
+  }
+  var dw=W.filter(function(d){return d.t!==null;});
+  add('Latest',dw[dw.length-1]);
+  if(!picks.length)return'';
+  var h='<section class="nv-sec pv-a"><div class="sec-h"><h2>Evidence</h2><span>'+hPl(picks.length,'post')+' that explain the case, picked by role</span></div><div class="p-ev">';
+  picks.forEach(function(pr){
+    var r=pr[1].r,u=hSafeUrl(r.url);
+    var tag=u?'a':'div';
+    h+='<'+tag+' class="p-evr"'+(u?' href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"':'')+'><span class="p-evrole">'+esc(pr[0])+'</span>'+
+       '<div class="p-evbody"><div class="p-evtop"><span class="pt">'+esc(pm(pr[1].pid).i||pm(pr[1].pid).n)+'</span><b>'+esc(hName(r))+'</b>'+
+       (pr[1].t!==null?'<code>'+esc(hDay(pr[1].t))+'</code>':'<code>undated</code>')+
+       (r.language?'<code>'+esc(String(r.language).toUpperCase())+'</code>':'')+
+       '<code>'+num(r.engagement||0)+' eng</code></div>'+
+       '<p>'+esc(String(r.excerpt||r.title||'').slice(0,220))+'</p></div>'+
+       (u?'<i class="ti ti-arrow-up-right" aria-hidden="true"></i>':'')+'</'+tag+'>';
+  });
+  h+='</div><div class="p-evfoot"><button type="button" class="p-btn" data-act="homeposts">'+(homePosts?'Hide the post list':'Open all '+((data.totals||{}).mentions||0)+' posts')+'</button>'+
+     '<span>Filter by narrative, cluster, platform or language in the post list</span></div></section>';
+  return h;
+}
+
+function homeFactors(data){
+  var th=data.threat||{},fs=(th.factors||[]).slice();
+  if(!fs.length||th.score===undefined||th.score===null)return'';
+  fs.sort(function(a,b){
+    var ca=a.available?(Number(a.contribution)||0):-1,cb=b.available?(Number(b.contribution)||0):-1;return cb-ca;});
+  var body='<div class="p-fx">'+fs.map(function(f){
+    if(!f.available)return '<div class="p-fxr p-off"><span>'+esc(f.label)+'</span><div class="p-bar"></div><code>not measured</code></div>';
+    return homeBar(f.label,(Number(f.contribution)||0).toFixed(1),Number(f.score)||0,f.detail||'');
+  }).join('')+'</div><p class="side-note">Bar is the signal on its own scale. The figure is what it adds to the score.</p>';
+  return homeSec('What drives the '+Math.round(Number(th.score)),'points',body,'pv-a');
+}
+
+function homeCarriers(data,M){
+  var co=data.coordination||{},prop=data.propagation||{},rows=[];
+  var archive=(prop.spread_hours||0)>24*90;
+  var W=M.inwin.length?M.inwin:M.docs;
+  if(prop.origin&&!archive){
+    var o=W.filter(function(d){return d.pid===prop.origin&&d.t!==null;})[0];
+    if(o){var n=M.docs.filter(function(d){return d.key===o.key;}).length;
+      rows.push(['',hName(o.r),pm(o.pid).n+' · '+hPl(n,'post'),'origin','xgsel',o.key]);}
+  }
+  (co.clusters||[]).slice(0,3).forEach(function(c,i){
+    rows.push(['p-clu','Cluster C-'+(i+1),hPl(c.actor_count||0,'account')+(c.cohesion!==undefined?' · cohesion '+Number(c.cohesion).toFixed(2):''),'coordinated','goclu',String(i)]);
+  });
+  var top=W.slice().sort(function(a,b){return(Number(b.r.engagement)||0)-(Number(a.r.engagement)||0);})[0];
+  if(top&&!rows.some(function(r){return r[5]===top.key;}))
+    rows.push(['',hName(top.r),pm(top.pid).n+' · '+num(top.r.engagement||0)+' engagement','most reach','xgsel',top.key]);
+  var sm=W.filter(function(d){return hState(d.r,d.pid);});
+  if(sm.length){
+    var names=[];sm.forEach(function(d){var nm=hName(d.r);if(names.indexOf(nm)<0)names.push(nm);});
+    rows.push(['p-sq',names.slice(0,2).join(', ')+(names.length>2?' +'+(names.length-2):''),'State media · '+hPl(sm.length,'post'),'state media','xgsel',sm[0].key]);
+  }
+  if(!rows.length)return'';
+  return homeSec('Who carries it','opens in the graph',rows.map(function(r){
+    return '<button type="button" class="ac-row" data-act="'+r[4]+'" data-v="'+esc(r[5])+'"><span class="p-dot '+r[0]+'"></span>'+
+      '<div><b>'+esc(r[1])+'</b><small>'+esc(r[2])+'</small></div><em>'+esc(r[3])+'</em></button>';
+  }).join(''),'pv-a');
+}
+
+function homeTone(data,M){
+  var s=data.sentiment||{},pos=0,neu=0,neg=0,tot=0;
+  if(s.scored){pos=s.positive||0;neu=s.neutral||0;neg=s.negative||0;tot=s.scored;}
+  else M.docs.forEach(function(d){var v=d.r.sentiment;if(v==='positive')pos++;else if(v==='negative')neg++;else if(v==='neutral')neu++;});
+  tot=tot||(pos+neu+neg);
+  var body='';
+  if(tot){
+    var pc=function(n){return Math.round(n/tot*100);};
+    body+='<div class="tone"><div class="tone-bar"><i style="width:'+pc(neg)+'%"></i></div><div class="tone-k">'+
+      '<span><b>'+pc(neg)+'%</b> negative</span><span><b>'+pc(neu)+'%</b> neutral</span><span><b>'+pc(pos)+'%</b> positive</span></div></div>';
+  }
+  var L=data.languages||{},dist=[];
+  if(Array.isArray(L.distribution))dist=L.distribution.map(function(l){return{n:l.name||l.lang,c:l.count||0};});
+  else Object.keys(L).forEach(function(k){if(typeof L[k]==='number')dist.push({n:k.toUpperCase(),c:L[k]});});
+  dist.sort(function(a,b){return b.c-a.c;});
+  var lt=dist.reduce(function(a,x){return a+x.c;},0);
+  if(lt)body+='<div class="langs">'+dist.slice(0,5).map(function(x){
+    var p=Math.round(x.c/lt*100);return homeBar(x.n,p+'%',p);}).join('')+'</div>';
+  if(!body)return'';
+  return homeSec('Tone and language','share of posts',body,'pv-a');
+}
+
+function homeUnknown(data,M){
+  var th=data.threat||{},t=data.totals||{},pr=data.propagation||{},L=[];
+  if(M.undated&&!pr.undated)L.push('<b>'+hPl(M.undated,'post')+'</b> '+(M.undated===1?'has':'have')+' no date. Counted, not timed.');
+  if(M.before)L.push('<b>'+hPl(M.before,'post')+'</b> '+(M.before===1?'is':'are')+' older than the window and set aside from timing.');
+  (th.factors||[]).forEach(function(f){if(!f.available)
+    L.push('<b>'+esc(f.label)+'</b> was not measured on this run.'+(xtagDiagOn()&&f.reason?' '+esc(f.reason):''));});
+  var ps=t.platforms_searched,pw=t.platforms_with_results;
+  if(ps&&pw!==undefined&&ps>pw)L.push('<b>'+(ps-pw)+' of '+ps+' platforms</b> searched returned nothing. Private channels are not searched.');
+  if(!t.views)L.push('<b>Reads</b> are not measured. Engagement counts reactions, comments and shares.');
+  if(!L.length)return'';
+  return '<section class="p-unk"><div class="p-unk-h"><i class="ti ti-eye-off" aria-hidden="true"></i>Not known</div><ul>'+
+    L.map(function(x){return'<li>'+x+'</li>';}).join('')+'</ul><p>Do not read any of these as absence.</p></section>';
+}
+
+function homeNext(data){
+  var acts=[['xgwatch','ti-bell','Watch this query','Alert on growth',' p-pri'],
+    ['view','ti-chart-dots-3','Open the graph',hPl(XG.count?XG.count():0,'account'),''],
+    ['xgprint','ti-printer','Print the full dossier','PDF',''],
+    ['homemail','ti-mail','Email reports','Schedule',''],
+    ['homejson','ti-download','Download the data','JSON','']];
+  return homeSec('Next','','<div class="p-acts">'+acts.map(function(a){
+    return '<button type="button" class="p-act'+a[4]+'" data-act="'+a[0]+'"'+(a[0]==='view'?' data-v="graph"':'')+'>'+
+      '<i class="ti '+a[1]+'" aria-hidden="true"></i><span>'+a[2]+'</span><em>'+esc(a[3])+'</em></button>';
+  }).join('')+'</div>');
+}
+
+/* ══ TIMELINE ═══════════════════════════════════════════════════════════ */
+function tlSpanH(M){var W=M.inwin;return W.length?(W[W.length-1].tc-W[0].t)/36e5:0;}
+function tlUnitFor(M){
+  var sp=tlSpanH(M);
+  if(tlUnit==='hours'&&sp<=24*21)return'hours';
+  if(tlUnit==='days')return'days';
+  return sp<=96?'hours':'days';
+}
+function tlBuckets(M,unit){
+  var W=M.inwin;if(!W.length)return null;
+  var a=new Date(W[0].t);
+  if(unit==='hours')a.setMinutes(0,0,0);else a.setHours(0,0,0,0);
+  var t0=+a,step=unit==='hours'?36e5:864e5;
+  function idx(ms){if(unit==='hours')return Math.floor((ms-t0)/step);
+    var d=new Date(ms);d.setHours(0,0,0,0);return Math.round((+d-t0)/864e5);}
+  var end=Math.max(W[W.length-1].tc,M.ref);
+  var n=idx(end)+1,c=[],lanes={};
+  for(var i=0;i<n;i++)c.push(0);
+  W.forEach(function(d){var k=idx(d.tc);if(k>=0&&k<n){c[k]++;(lanes[d.pid]=lanes[d.pid]||{})[k]=(lanes[d.pid][k]||0)+1;}});
+  function at(i){if(unit==='hours')return t0+i*step;var d=new Date(t0);d.setDate(d.getDate()+i);return +d;}
+  return {t0:t0,n:n,c:c,lanes:lanes,idx:idx,at:at,unit:unit,end:end};
+}
+function tlChain(data,M){
+  var prop=data.propagation||{},chain=(prop.propagation_chain||[]).filter(function(s){return s&&s.platform;});
+  var first={};M.inwin.forEach(function(d){if(first[d.pid]===undefined)first[d.pid]=d;});
+  var order=chain.map(function(s){return s.platform;});
+  Object.keys(first).sort(function(a,b){return first[a].t-first[b].t;}).forEach(function(p){if(order.indexOf(p)<0)order.push(p);});
+  return order.filter(function(p){return first[p];}).map(function(p){
+    var s=chain.filter(function(x){return x.platform===p;})[0]||{};
+    var ft=parseTs(s.first_seen);
+    return {pid:p,first:first[p],t:ft?Math.max(+ft,first[p].t):first[p].t,lag:(s.lag_hours!==undefined?Number(s.lag_hours):null),step:s};
+  });
+}
+
+function renderTimePage(data){
+  var M=hModel(data),t=data.totals||{},vel=data.velocity||{},prop=data.propagation||{};
+  var unit=tlUnitFor(M),sp=tlSpanH(M);
+  var h='<div class="pv" id="timePage">';
+  h+=homeRestored();
+  h+=homeHead(data,M,homeSeg('tlunit',[['hours','Hours',sp>24*21?'Too long a span to show hour by hour':''],['days','Days']],unit,'Time unit'));
+  h+=renderLangGap(data);
+  if(!M.inwin.length){
+    h+='<section class="nv-empty"><h1>No post in this case carries a usable date.</h1><p>'+
+       (M.before?hPl(M.before,'post')+' fall before the window. ':'')+(M.undated?hPl(M.undated,'post')+' have no date. ':'')+
+       'They are counted elsewhere but cannot be placed in time.</p></section></div>';
+    return h;
+  }
+  var B=tlBuckets(M,unit),chain=tlChain(data,M),archive=(prop.spread_hours||0)>24*90;
+  var pk=0;for(var i=1;i<B.n;i++)if(B.c[i]>B.c[pk])pk=i;
+  var pkDocs=M.inwin.filter(function(d){return B.idx(d.tc)===pk;});
+  var pkClu=pkDocs.filter(function(d){return M.cmap[d.key]!==undefined;}).length;
+  var pkNote=hPl(B.c[pk],'post')+(pkClu*2>=pkDocs.length&&pkClu?', mostly coordinated clusters':'');
+  var b=vel.acceleration_basis||{},last=chain[chain.length-1];
+  var f0=M.inwin[0];
+  var stats=[
+    ['First post',hDay(f0.t),pm(f0.pid).n+' · '+hName(f0.r)],
+    archive?['Spread across '+hPl(chain.length,'platform'),durH(prop.spread_hours)||'—','Archive depth, not spread']
+           :['Reached '+hPl(chain.length,'platform'),chain.length>1&&last.lag!==null?durH(last.lag):(chain.length>1?durH((last.t-chain[0].t)/36e5):'—'),
+             chain.length>1?pm(last.pid).n+' last, '+hShort(last.t):'One platform only'],
+    [unit==='hours'?'Busiest hour':'Busiest day',unit==='hours'?hShort(B.at(pk)):hDate(B.at(pk)),pkNote],
+    b.recent_6h!==undefined?['Last 6 hours',hPl(b.recent_6h,'post'),b.prior_18h+' in the 18 hours before · '+(b.low_volume?'too few to call':(vel.acceleration||''))]
+      :['Last 6 hours',(vel.windows||{})['6h']!==undefined?hPl(vel.windows['6h'],'post'):'—','']
+  ];
+  h+='<section class="tv-stats">'+stats.map(function(s){
+    return '<div class="tst"><small>'+esc(s[0])+'</small><b>'+esc(s[1])+'</b><span>'+esc(s[2])+'</span></div>';}).join('')+'</section>';
+  h+='<section class="nv-sec tl-fig"><div id="tlFig" class="tl-host"></div><p class="pv-cap">Axis starts at the first post, '+esc(hDay(f0.t))+'.'+
+     ((data.window||{}).days?' The window is '+hPl(data.window.days,'day')+'.':'')+
+     (M.before?' '+hPl(M.before,'post')+' from before the window '+(M.before===1?'is':'are')+' set aside.':'')+
+     (M.undated?' '+hPl(M.undated,'undated post')+' '+(M.undated===1?'is':'are')+' counted but not placed.':'')+
+     (archive?' These posts span '+esc(durH(prop.spread_hours))+', so first posts show how far back each platform reaches, not a story moving between them.':'')+'</p></section>';
+
+  h+='<div class="tv-cols">';
+  /* Velocity */
+  var w=vel.windows||{},vb='';
+  [['1h','Last hour'],['6h','Last 6 hours'],['24h','Last 24 hours'],['7d','Last 7 days, dated']].forEach(function(x){
+    if(w[x[0]]!==undefined)vb+=homeBar(x[1],w[x[0]],w['7d']?w[x[0]]/w['7d']*100:0);});
+  if(vb){
+    var note='';
+    if(b.recent_6h!==undefined){
+      if(b.low_volume)note='<b>Trend not called.</b> Fewer than '+(b.min_docs||'enough')+' posts across the last 24 hours.';
+      else if(vel.acceleration==='accelerating')note='<b>Accelerating.</b> '+b.recent_6h+' posts in the last 6 hours is more than 1.3 times the '+b.prior_18h+' in the 18 hours before.';
+      else if(vel.acceleration==='declining')note='<b>Declining.</b> '+b.recent_6h+' posts in the last 6 hours is under half the '+b.prior_18h+' in the 18 hours before.';
+      else note='<b>Stable.</b> '+b.recent_6h+' posts in the last 6 hours against '+b.prior_18h+' in the 18 hours before.';
+    }
+    h+=homeSec('Velocity','posts','<div class="p-fx">'+vb+'</div>'+(note?'<p class="side-note">'+note+'</p>':''));
+  }else h+='<div></div>';
+  /* How it moved */
+  if(chain.length){
+    var cb='<ol class="chain">'+chain.map(function(c,i){
+      var lag=archive?hDate(c.t):(i===0?'origin':(c.lag!==null?'+'+durH(c.lag):'+'+durH((c.t-chain[0].t)/36e5)));
+      var dd=c.step.dated_docs!==undefined?' · '+c.step.dated_docs+' dated':'';
+      return '<li><span class="ch-dot"></span><div><b>'+esc(pm(c.pid).n)+'</b><small>'+esc(hName(c.first.r))+' · '+esc(hShort(c.t))+esc(dd)+'</small></div><code>'+esc(lag)+'</code></li>';
+    }).join('')+'</ol>'+(prop.origin_caveat?'<p class="side-note">'+esc(prop.origin_caveat)+'</p>':'');
+    h+=homeSec(archive?'How far back each platform goes':'How it moved',archive?'earliest post':'first post',cb);
+  }else h+='<div></div>';
+  /* Events and source mix */
+  h+='<div class="tv-col">';
+  var evs=data.events||[];
+  if(evs.length){
+    h+=homeSec('Real-world events',hPl(evs.length,'event')+' in the case',evs.slice(0,4).map(function(e){
+      var et=parseTs(e.date),timed=/T|:/.test(String(e.date||'')),bt='';
+      if(et&&timed){
+        var a6=M.inwin.filter(function(d){return d.tc>=+et&&d.tc<+et+216e5;}).length;
+        var b6=M.inwin.filter(function(d){return d.tc<+et&&d.tc>=+et-216e5;}).length;
+        bt='<p>'+hPl(a6,'post')+' in the 6 hours after, '+b6+' in the 6 hours before.</p>';
+      }
+      return '<div class="evt"><i class="ti ti-calendar-event" aria-hidden="true"></i><div><b>'+esc(e.label||e.title||'')+'</b>'+
+        '<small>'+(et?esc(timed?hDay(+et):hDate(+et)):'undated')+(e.location?' · '+esc(e.location):'')+'</small>'+bt+'</div></div>';
+    }).join(''));
+  }
+  var mix=data.source_mix||[];
+  if(mix.length){
+    var mx=mix[0].count||1;
+    h+=homeSec('Source mix','posts','<div class="p-fx">'+mix.slice(0,10).map(function(m){
+      return homeBar(pm(m.platform).n,m.count,m.count/mx*100);}).join('')+'</div>');
+  }
+  h+='</div></div></div>';
+  return h;
+}
+
+/* ── drawing: measured after layout, redrawn on resize ───────────────── */
+var SVGNS='http://www.w3.org/2000/svg';
+function hEl(tag,a,txt){var e=document.createElementNS(SVGNS,tag);for(var k in a)if(a.hasOwnProperty(k))e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;}
+
+function drawHomeStrip(data){
+  var host=$('homeStrip');if(!host)return;
+  var M=hModel(data),nar=(data.narratives||[]).slice(0,4);
+  var plots=host.querySelectorAll('.st-plot');
+  var pts=nar.map(function(n){return(n.doc_urls||[]).map(function(u){return M.byUrl[u];}).filter(function(d){return d&&d.t!==null&&d.t>=M.w0;});});
+  var all=[].concat.apply([],pts);
+  var evs=(data.events||[]).map(function(e){var t=parseTs(e.date);return t?{t:+t,l:e.label||e.title||''}:null;}).filter(Boolean);
+  if(!all.length){plots.forEach(function(p){p.innerHTML='';});
+    var ax0=host.querySelector('.st-axis');if(ax0)ax0.innerHTML='<p class="pv-cap">None of the cited posts carries a date.</p>';return;}
+  var t0=Math.min.apply(null,all.map(function(d){return d.t;})),t1=Math.max(M.ref,Math.max.apply(null,all.map(function(d){return d.tc;})));
+  var pad=Math.max((t1-t0)*0.03,36e5);t0-=pad;
+  var maxe=Math.max(1,Math.max.apply(null,all.map(function(d){return Number(d.r.engagement)||0;})));
+  plots.forEach(function(p){
+    var n=p.getAttribute('data-n'),W=Math.max(200,p.clientWidth),H=n==='axis'?28:p.clientHeight||112;
+    var X=function(t){return 8+(t-t0)/(t1-t0)*(W-24);};
+    var svg=hEl('svg',{width:W,height:H,viewBox:'0 0 '+W+' '+H,'class':'st-svg'});
+    var span=(t1-t0)/36e5,step=span<=48?6:span<=120?12:span<=24*14?24:24*7;
+    var g=new Date(t0);g.setMinutes(0,0,0);g=new Date(+g+36e5);
+    for(var guard=0;guard<24*8&&(step<24?g.getHours()%step!==0:(g.getHours()!==0||(step===168&&g.getDay()!==1)));guard++)g=new Date(+g+36e5);
+    for(var tk=+g;tk<=t1;tk+=step*36e5){
+      if(tk<t0)continue;var x=X(tk);
+      if(n==='axis')svg.appendChild(hEl('text',{'class':'st-tick',x:x,y:16,'text-anchor':'middle'},step>=24?hDate(tk):hShort(tk)));
+      else svg.appendChild(hEl('line',{'class':'st-grid',x1:x,x2:x,y1:0,y2:H}));
+    }
+    if(n==='axis'){svg.appendChild(hEl('text',{'class':'st-tick',x:W-4,y:16,'text-anchor':'end'},restoredAt?'captured':'now'));p.innerHTML='';p.appendChild(svg);return;}
+    var i=+n;
+    evs.forEach(function(e){if(e.t<t0||e.t>t1)return;var x=X(e.t);
+      svg.appendChild(hEl('line',{'class':'st-ev',x1:x,x2:x,y1:0,y2:H}));
+      if(i===0)svg.appendChild(hEl('text',{'class':'st-evl',x:x-6,y:12,'text-anchor':'end'},String(e.l).slice(0,48)));});
+    var yc=H/2+6;
+    svg.appendChild(hEl('line',{'class':'st-base',x1:0,x2:W,y1:yc,y2:yc}));
+    var placed=[];
+    pts[i].slice().sort(function(a,b){return(Number(b.r.engagement)||0)-(Number(a.r.engagement)||0);}).forEach(function(d){
+      var x=X(d.tc),rr=2.6+9*Math.sqrt((Number(d.r.engagement)||0)/maxe),best=null,by=yc;
+      for(var k=0;k<16&&best!==0;k++){for(var s=1;s>=-1;s-=2){
+        var yy=yc+s*k*3.2;if(Math.abs(yy-yc)>H/2-14)continue;
+        var ov=0;placed.forEach(function(q){ov+=Math.max(0,(rr+q[2]+1)-Math.hypot(x-q[0],yy-q[1]));});
+        if(best===null||ov<best-1e-6){best=ov;by=yy;}if(ov===0)break;}}
+      placed.push([x,by,rr]);
+      var c=hEl('circle',{'class':'st-d'+(i===0?' n1':''),cx:x.toFixed(1),cy:by.toFixed(1),r:rr.toFixed(1)});
+      c.appendChild(hEl('title',{},hName(d.r)+' · '+hDay(d.t)+' · '+num(d.r.engagement||0)+' engagement'));
+      svg.appendChild(c);
+    });
+    if(pts[i].length){
+      var fd=pts[i].reduce(function(a,b){return b.t<a.t?b:a;}),fx=X(fd.tc);
+      var fr=placed.filter(function(q){return Math.abs(q[0]-fx)<1;}).reduce(function(a,q){return Math.max(a,q[2]);},3);
+      var lab='first cited '+hShort(fd.t);
+      if(fx>180)svg.appendChild(hEl('text',{'class':'st-fl',x:fx-fr-8,y:yc+4,'text-anchor':'end'},lab));
+      else svg.appendChild(hEl('text',{'class':'st-fl',x:fx+fr+8,y:20},lab));
+    }else{
+      svg.appendChild(hEl('text',{'class':'st-fl',x:8,y:yc-8},'no dated post cited'));
+    }
+    p.innerHTML='';p.appendChild(svg);
+  });
+}
+
+function drawTimeline(data){
+  var host=$('tlFig');if(!host)return;
+  var M=hModel(data);if(!M.inwin.length){host.innerHTML='';return;}
+  var unit=tlUnitFor(M),B=tlBuckets(M,unit),chain=tlChain(data,M),prop=data.propagation||{};
+  var archive=(prop.spread_hours||0)>24*90;
+  var W=Math.max(480,host.clientWidth),LW=W<720?112:168,CW=W-LW-8,bw=CW/B.n;
+  var top=28,VH=220,LH=34,laneY=top+VH+84,H=laneY+LH*chain.length+36;
+  var X=function(ms){return LW+(ms-B.t0)/((B.at(B.n)-B.t0))*CW;};
+  var svg=hEl('svg',{width:W,height:H,viewBox:'0 0 '+W+' '+H,'class':'tl-svg',role:'img',
+    'aria-label':'Posts per '+(unit==='hours'?'hour':'day')+', and when each platform first carried the story'});
+  var vmax=Math.max.apply(null,B.c)||1,stepY=vmax<=10?2:vmax<=40?10:vmax<=200?50:Math.pow(10,Math.floor(Math.log10(vmax)));
+  var ymax=Math.ceil(vmax/stepY)*stepY;
+  var cut=unit==='hours'?B.idx(M.ref-6*36e5):B.idx(M.ref);
+  svg.appendChild(hEl('text',{'class':'p-tltitle',x:0,y:14},unit==='hours'?'Posts per hour':'Posts per day'));
+  var key=hEl('text',{'class':'tl-key',x:W,y:14,'text-anchor':'end'});
+  var k1=hEl('tspan',{'class':'k-acc'},'■ ');key.appendChild(k1);key.appendChild(hEl('tspan',{},(unit==='hours'?'Last 6 hours':'Latest day')+'   '));
+  key.appendChild(hEl('tspan',{'class':'k-n'},'■ '));key.appendChild(hEl('tspan',{},'Earlier'));svg.appendChild(key);
+  for(var v=0;v<=ymax;v+=stepY){var y=top+VH-v/ymax*VH;
+    svg.appendChild(hEl('line',{'class':'tl-grid',x1:LW,x2:W,y1:y,y2:y}));
+    svg.appendChild(hEl('text',{'class':'tl-yl',x:LW-10,y:y+4,'text-anchor':'end'},String(v)));}
+  var pk=0;for(var i=0;i<B.n;i++){if(B.c[i]>B.c[pk])pk=i;
+    if(!B.c[i])continue;var bh=B.c[i]/ymax*VH,gap=Math.min(3,bw*0.2);
+    var r=hEl('rect',{'class':'p-tlbar'+(i>=cut?' p-acc':''),x:(LW+i*bw+gap/2).toFixed(1),y:(top+VH-bh).toFixed(1),width:Math.max(1,bw-gap).toFixed(1),height:bh.toFixed(1),rx:Math.min(2,bw/4)});
+    r.appendChild(hEl('title',{},(unit==='hours'?hShort(B.at(i)):hDate(B.at(i)))+' · '+hPl(B.c[i],'post')));svg.appendChild(r);}
+  var px=LW+pk*bw+bw;
+  svg.appendChild(hEl('text',{'class':'tl-ann',x:px+6,y:top+VH-B.c[pk]/ymax*VH+10,'text-anchor':px>W-260?'end':'start'},hPl(B.c[pk],'post')+' at the peak'));
+  (data.events||[]).forEach(function(e){var et=parseTs(e.date);if(!et)return;var x=X(+et);if(x<LW||x>W)return;
+    svg.appendChild(hEl('line',{'class':'tl-ev',x1:x,x2:x,y1:top-6,y2:H-30}));
+    svg.appendChild(hEl('text',{'class':'tl-evl',x:x-6,y:top+4,'text-anchor':'end'},String(e.label||e.title||'').slice(0,48)));
+    svg.appendChild(hEl('text',{'class':'tl-evs',x:x-6,y:top+18,'text-anchor':'end'},/T|:/.test(String(e.date))?hShort(+et):hDate(+et)));});
+  var xn=X(Math.min(M.ref,B.at(B.n)));
+  svg.appendChild(hEl('line',{'class':'tl-now',x1:xn,x2:xn,y1:top-6,y2:H-30}));
+  var ay=top+VH+18,tstep=unit==='hours'?(B.n<=48?6:B.n<=120?12:24):(B.n<=21?1:B.n<=90?7:30);
+  for(var j=0;j<=B.n;j++){var tt=B.at(j),d=new Date(tt);
+    var on=unit==='hours'?(d.getHours()%tstep===0&&(tstep<24||d.getHours()===0)):(tstep===1||(tstep===7&&d.getDay()===1)||(tstep===30&&d.getDate()===1));
+    if(!on)continue;var x2=LW+j*bw;
+    svg.appendChild(hEl('line',{'class':'tl-tk',x1:x2,x2:x2,y1:top+VH,y2:top+VH+5}));
+    svg.appendChild(hEl('text',{'class':'tl-xl',x:x2,y:ay,'text-anchor':'middle'},unit==='hours'&&tstep<24?hShort(tt):hDate(tt)));}
+  svg.appendChild(hEl('text',{'class':'p-tltitle',x:0,y:laneY-16},'Where it was'));
+  svg.appendChild(hEl('text',{'class':'tl-key',x:W,y:laneY-16,'text-anchor':'end'},archive?'Ring is the earliest post on each platform':'Ring is the first post on each platform, with its lag from the origin'));
+  var lmax=1;Object.keys(B.lanes).forEach(function(p){Object.keys(B.lanes[p]).forEach(function(k){lmax=Math.max(lmax,B.lanes[p][k]);});});
+  var steps=[];
+  chain.forEach(function(c,ci){var y=laneY+ci*LH;
+    var cnt=M.inwin.filter(function(d){return d.pid===c.pid;}).length;
+    svg.appendChild(hEl('line',{'class':'tl-lane',x1:LW,x2:W,y1:y+LH,y2:y+LH}));
+    svg.appendChild(hEl('text',{'class':'tl-ln',x:0,y:y+LH/2+4},pm(c.pid).n));
+    svg.appendChild(hEl('text',{'class':'tl-lc',x:LW-14,y:y+LH/2+4,'text-anchor':'end'},String(cnt)));
+    var ln=B.lanes[c.pid]||{};
+    Object.keys(ln).forEach(function(k){var i2=+k,gap=Math.min(3,bw*0.2);
+      svg.appendChild(hEl('rect',{'class':'tl-cell',x:(LW+i2*bw+gap/2).toFixed(1),y:y+7,width:Math.max(1,bw-gap).toFixed(1),height:LH-14,rx:Math.min(2,bw/4),
+        style:'opacity:'+(0.18+0.82*Math.sqrt(ln[k]/lmax)).toFixed(2)}));});
+    steps.push([X(c.t),y+LH/2,ci,c]);});
+  if(!archive&&steps.length>1){
+    var dpath='M'+steps[0][0].toFixed(1)+' '+steps[0][1];
+    for(var s=1;s<steps.length;s++)dpath+=' L'+steps[s][0].toFixed(1)+' '+steps[s-1][1]+' L'+steps[s][0].toFixed(1)+' '+steps[s][1];
+    svg.appendChild(hEl('path',{'class':'tl-step',d:dpath}));
+  }
+  steps.forEach(function(s){
+    svg.appendChild(hEl('circle',{'class':'tl-first',cx:s[0].toFixed(1),cy:s[1],r:6}));
+    var lag=archive?hDate(s[3].t):(s[2]===0?'origin':'+'+durH(s[3].lag!==null?s[3].lag:(s[3].t-steps[0][3].t)/36e5));
+    svg.appendChild(hEl('text',{'class':'tl-lag',x:s[0]-10,y:s[1]+4},lag));});
+  svg.appendChild(hEl('text',{'class':'tl-xl',x:xn-6,y:H-12,'text-anchor':'end'},(restoredAt?'captured, ':'now, ')+hShort(M.ref)));
+  host.innerHTML='';host.appendChild(svg);
+}
+
+/* Called after #report is written. Draws what needs real widths and keeps it
+   fitted as the sheet, the post list or the window change size. */
+function wireHome(data){
+  if(homeRO){try{homeRO.disconnect();}catch(e){}homeRO=null;}
+  if(activeMode==='entities')return;
+  var draw=function(){if(activeMode==='timeline')drawTimeline(data);else drawHomeStrip(data);};
+  draw();
+  var target=$('reportPanel');
+  if(target&&typeof ResizeObserver!=='undefined'){
+    var last=target.clientWidth,tm=null;
+    homeRO=new ResizeObserver(function(){
+      if(Math.abs(target.clientWidth-last)<2)return;last=target.clientWidth;
+      clearTimeout(tm);tm=setTimeout(draw,60);});
+    homeRO.observe(target);
+  }
+}
+
+function setHomePosts(on){
+  homePosts=!!on;
+  var sp=$('split');
+  if(sp&&activeMode!=='entities')sp.classList.toggle('solo',!homePosts);
+  if(lastData&&activeMode!=='entities'){rememberTabScroll();renderReport(lastData);}
+}
 
 /* ══ STAGE — the propagation graph (Constellation, Dec 2026) ═══════════════════
    One lane per platform, every account placed at the moment it first posted in
@@ -8535,10 +9537,11 @@ function stageRender(data,phase){
   renderStrip(data,phase);
   renderInspector();
   renderStageFoot(data);
-  // First render of a case opens on the graph when there is a graph to show.
+  // A new case opens on the Narrative page, the home of a case (Dec 2026);
+  // the graph is one click away on the toolbar.
   var key=(data.query||'')+'|'+((data.totals||{}).mentions||0);
   if(phase==='open'||XG.st.caseKey===null||XG.st.caseKey.split('|')[0]!==(data.query||'')){
-    XG.st.caseKey=key;setView(XG.count()>=3?'graph':'report');
+    XG.st.caseKey=key;setView('report');
   }else if(view==='graph')XG.draw();
 }
 
