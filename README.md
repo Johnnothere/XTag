@@ -137,13 +137,26 @@ event, because an invented protest is far worse than a missing one. Each event c
 quoted phrase from a source document as its evidence.
 
 ## Design
-Instrument Serif display + Inter body, editorial intelligence-terminal aesthetic with a
-liquid-glass treatment across chrome and analysis cards (frosted blur + saturation,
-specular top-edge highlight) — heavier blur reserved for bounded-count surfaces (rail,
-topbar, panels, stat/narrative cards); the unbounded mention-card grid uses a cheaper
-layered-gradient approximation instead so scroll performance doesn't degrade with a large
-result set. Sentiment breakdown bar, filter chips (all/positive/neutral/negative). Light +
-dark mode automatic.
+The console at `/app` uses the Constellation system (Dec 2026). Geist for people, Geist Mono
+for machine values; graphite surfaces with one system blue for coordination, the current surge
+and the leading narrative; amber only for the threat band. Tools float as clear glass over the
+propagation graph. Dark by default, with a light theme and a solid-surface option.
+
+- **Graph.** One lane per platform in the order each first carried the story, every account at
+  its first post, sized by engagement. Coordination clusters are blue; narratives are hubs
+  joined to the accounts behind their cited posts. Undated and out-of-window accounts are
+  counted, never placed.
+- **Narrative**, the home of a case. The answer first, then what moved since the query last
+  ran, the narratives on one time axis, evidence picked by role, what drives the score, who
+  carries it, tone and language, and what is not known. Executive / Analyst / Investigation
+  density; Investigation adds every measure in full.
+- **Timeline.** Posts per hour or day, platform lanes on the same axis with each platform's
+  first post and lag, velocity with its rule, the propagation chain, and events with the posts
+  either side. Spread beyond 90 days is labelled archive depth, not drawn as spread.
+- **Entities.** Actors, coordination, inauthentic amplification, languages and geography,
+  beside the post list.
+
+Narrative and Timeline take the whole sheet; the post list opens beside them on request.
 
 ## GDELT (`gdelt.py`)
 

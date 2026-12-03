@@ -109,6 +109,17 @@ const hx = H.renderHome(x) + H.renderTimePage(x);
 chk('nothing from the payload reaches the page unescaped', !hx.includes('<img src=x') && !hx.includes('<script>1') && !hx.includes('<b onclick'));
 chk('only web links become links', !hx.includes('href="javascript:'));
 
+const many = clone(FX); many.narratives = many.narratives.concat([0,1,2].map(i=>({label:'Minor '+i, count:3, doc_urls:[]})));
+const hm = H.renderHome(many);
+chk('narratives beyond the four drawn are listed, not promised elsewhere',
+    hm.includes('class="st-more"') && hm.includes('>N5<') && !hm.includes('listed under Investigation'));
+chk('a narrative with no cited post says so in words', hm.includes('cites none of its 3 posts'));
+chk('the graph count on Next comes from this payload, not a stale graph',
+    /Open the graph<\/span><em>\d+ accounts<\/em>/.test(h));
+chk('the post list can still be opened on a narrow window',
+    html.includes('.split.solo:not(.show-grid) .grid-panel'));
+chk('drift is marked without the threat colour', !h2.includes('class="warn"'));
+
 console.log('\n=== the Timeline page ===');
 let t = H.renderTimePage(FX);
 chk('it renders', t.startsWith('<div class="pv" id="timePage">'));
