@@ -44,7 +44,8 @@ const mk = new Function('state', `
   ${src}
   return {ncPage:ncPage,ncDefault:ncDefault,ncSession:ncSession,ncSet:ncSet,ncReset:ncReset,ncFamilies:ncFamilies,ncCount:ncCount,
           ncDelta:ncDelta,ncDeskHead:ncDeskHead,ncRing:ncRing,ncDesk:ncDesk,ncStage:ncStage,ncPlan:ncPlan,ncPlanExp:ncPlanExp,
-          ncDial:ncDial,setStatus:function(s,failed){ncStatus=s;ncStatusFailed=!!failed;}};
+          ncDial:ncDial,ncAngles:ncAngles,ncRingFams:ncRingFams,ncLabBox:ncLabBox,ncPlaceLabels:ncPlaceLabels,
+          setStatus:function(s,failed){ncStatus=s;ncStatusFailed=!!failed;}};
 `);
 
 const now = Date.now(), H = 36e5;
@@ -154,6 +155,54 @@ chk('both scopes are offered', html.includes('value="session"') && html.includes
 chk('no sample cases are baked into the page', !/Ashdod|Hezbollah drone|Al Mayadeen/.test(src));
 chk('the old hero and its static chips are gone', !html.includes('id="hero"') && !js.includes("var SUGS="));
 chk('a new case opens on the page, a search leaves it', js.includes('setStart(true);') && (js.match(/setStart\(false\);/g) || []).length >= 2);
+
+console.log('\n=== the ring, sized and placed ===');
+{
+  const M = mk({ ls: store(), ss: store(), win: 7 });
+  const rf = M.ncRingFams(M.ncFamilies(STATUS)), ang = M.ncAngles(rf);
+  chk('the ring opens on Telegram, then the small families, state media across the bottom',
+    rf.map(f => f.k).join() === 'telegram,podcasts,academic,news,state_media,social');
+  const t0 = ang[0], mid0 = (t0[0] + t0[t0.length - 1]) / 2;
+  chk('the first family is centred on twelve o\'clock', Math.abs(mid0) < 1e-9);
+  const all = ang.flat(), last = all[all.length - 1];
+  chk('ticks run clockwise and close the circle without overlapping', all.every((a, i) => !i || a > all[i - 1]) && last - all[0] < 360);
+  const big = ang[rf.findIndex(f => f.k === 'state_media')], bm = (big[0] + big[big.length - 1]) / 2;
+  chk('state media sits across the bottom', Math.abs(bm - 180) < 30, bm.toFixed(1));
+
+  const g = { W: 1210, H: 613, cx: 605, cy: 306.5, R: 280 };
+  const widths = rf.map(f => Math.ceil(6.8 * Math.max(f.name.length, f.sub.length)) + 2);   // Geist 12px / Geist Mono 11px run about 6.6px a character
+  const corner = [18, 493, 321, 591];
+  const labs = M.ncPlaceLabels(g, rf, ang, widths, [corner]);
+  chk('every family label is placed at Tej-laptop size', Array.isArray(labs) && labs.filter(Boolean).length === rf.length);
+  const boxes = (labs || []).map((L, i) => { const w = widths[i], x0 = L.anc === 'start' ? L.x : L.anc === 'end' ? L.x - w : L.x - w / 2; return [x0, L.y - 10, x0 + w, L.y + 19]; });
+  const hit = (a, b) => !(b[0] > a[2] || b[2] < a[0] || b[1] > a[3] || b[3] < a[1]);
+  chk('no two labels overlap', boxes.every((a, i) => boxes.every((b, j) => j <= i || !hit(a, b))));
+  chk('no label sits on the corner', boxes.every(b => !hit(b, corner)));
+  chk('every label stays on the page', boxes.every(b => b[0] >= 8 && b[1] >= 8 && b[2] <= g.W - 8 && b[3] <= g.H - 8));
+  const clear = b => { const nx = Math.max(b[0], Math.min(g.cx, b[2])), ny = Math.max(b[1], Math.min(g.cy, b[3])); return Math.hypot(nx - g.cx, ny - g.cy) >= g.R + 24; };
+  chk('every label clears the ticks at full reach', boxes.every(clear));
+  chk('a ring that cannot place its labels is refused', M.ncPlaceLabels({ W: 420, H: 300, cx: 210, cy: 150, R: 140 }, rf, ang, widths, []) === null);
+  const L = M.ncLabBox(g, 90, 100), Lt = M.ncLabBox(g, 0, 100), Lb = M.ncLabBox(g, 180, 100), Ll = M.ncLabBox(g, 270, 100);
+  chk('labels anchor away from the ring', L.anc === 'start' && Ll.anc === 'end' && Lt.anc === 'middle' && Lb.anc === 'middle');
+  chk('top labels sit above the ring, bottom labels below it', Lt.b[3] < g.cy - g.R - 14 && Lb.b[1] > g.cy + g.R + 14);
+  const svg = M.ncDial(M.ncFamilies(STATUS), Object.assign({}, g, { labs }));
+  chk('the dial draws one label per family', (svg.match(/class="lab"/g) || []).length === rf.length);
+  chk('the dial draws the reading head', (svg.match(/<circle data-l=/g) || []).length === 6);
+  chk('the window label can be left out', !M.ncDial(null, Object.assign({}, g, { noWl: true })).includes('nc-wl'));
+}
+console.log('\n=== the ring page, finishing ===');
+chk('no duplicate X mark inside the ring', !src.includes('ns-mark'));
+chk('the headline breaks into two balanced lines', /\.ns-rc h1\{max-width:12\.5em;/.test(html));
+chk('the ring is laid out from the page, not a fixed viewBox', src.includes('function ncLayoutRing(') && src.includes("svg.setAttribute('viewBox'"));
+chk('the search keeps clear air inside the ring', /var NC_AIR=\d+;/.test(src) && +src.match(/var NC_AIR=(\d+);/)[1] >= 30);
+chk('compact steps before the ring steps aside', src.includes("levels=['','c1','c2','c3']") && src.includes("classList.add('nr')"));
+chk('the ring centres beside the saved-cases drawer', src.includes("classList.add('beside')") && html.includes('.ns-ring.beside .ns-corner.l{display:none;}'));
+chk('the sweep holds still with reduced motion', src.includes("prefers-reduced-motion: reduce") && src.includes('function ncMotionOk('));
+chk('the sweep stops when the page is hidden or left', /if\(!svg\|\|!onStart\(\)\|\|document\.hidden/.test(src));
+chk('only live sources light; off ones stay dim', src.includes("querySelectorAll('.t-live')") && !/t-off'\)\.forEach[^;]*style\.stroke/.test(src));
+chk('changing the window animates the marks, not a redraw', src.includes('function ncWinUpdate(') && src.includes('ncWinUpdate();'));
+chk('the drawer toggle re-centres the ring', js.includes("if(onStart()&&ncPage()==='ring')ncDrawRing(false);"));
+chk('the off-canvas panel cannot widen the page on phones', html.includes('overflow-x:clip;}'));
 
 console.log(`\n${'='.repeat(46)}\n  ${P} passed, ${F} failed\n${'='.repeat(46)}`);
 process.exit(F ? 1 : 0);

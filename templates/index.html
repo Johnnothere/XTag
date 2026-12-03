@@ -184,7 +184,7 @@
 
 /* ═══ BASE ═══ */
 *{box-sizing:border-box;margin:0;padding:0;}
-html{height:100%;-webkit-font-smoothing:antialiased;text-size-adjust:100%;}
+html{height:100%;-webkit-font-smoothing:antialiased;text-size-adjust:100%;overflow-x:clip;}   /* the off-canvas watch panel must not widen the page on phones */
 body{
   background:var(--bg);color:var(--ink);
   font-family:var(--sans);font-size:var(--fs-body);letter-spacing:var(--tr-body);line-height:1.6;
@@ -453,31 +453,50 @@ button{background:none;border:none;cursor:pointer;}
 .ns-link:hover{color:var(--ink);}
 .ns-unk{color:var(--ink3);}
 
-/* Ring: every source XTag collects from, one tick each, around one search. */
-.ns-ring{position:relative;height:100%;min-height:660px;}
-.ns-dial{position:absolute;left:0;right:0;bottom:0;top:calc(var(--gap) + var(--tool-h));width:100%;height:calc(100% - var(--gap) - var(--tool-h));}
-.ns-dial .t-live{stroke:var(--ink3);stroke-width:1.5;}
+/* Ring: every source XTag collects from, one tick each, around one search.
+   ncLayoutRing sizes it from the page: the search block keeps clear air inside
+   the ring, and no family label sits on another, on a corner or off screen.
+   When the page is too short, the paragraph shortens before anything touches. */
+.ns-ring{position:relative;height:100%;min-height:540px;}
+.ns-dial{position:absolute;left:0;right:0;bottom:0;top:calc(var(--gap) + var(--tool-h));width:100%;height:calc(100% - var(--gap) - var(--tool-h));overflow:visible;}
+.ns-dial .t-live{stroke:var(--ink3);stroke-width:1.5;stroke-linecap:round;}
 .ns-dial .t-off{stroke:var(--ink4);stroke-width:1.5;stroke-dasharray:2 3;}
-.ns-dial .t-w{stroke:var(--surface3);stroke-width:1;}
-.ns-dial .t-w.on{stroke:var(--ink);stroke-width:1.5;}
+.ns-dial .t-live.hot{stroke:var(--ink)!important;}
+.ns-dial .t-w{stroke:var(--surface3);stroke-width:1.5;stroke-linecap:round;transition:stroke var(--t-slow) var(--e-out);}
+.ns-dial .t-w.on{stroke:var(--ink2);}
 .ns-dial .r-h{fill:none;stroke:var(--line2);}
-.ns-dial .d-l{fill:var(--ink2);font-family:var(--sans);font-size:12px;}
+.ns-dial .d-l{fill:var(--ink2);font-family:var(--sans);font-size:12px;transition:fill var(--t-fast);}
 .ns-dial .d-s{fill:var(--ink3);font-family:var(--mono);font-size:11px;}
+.ns-dial .lab:hover .d-l{fill:var(--ink);}
+.ns-dial .nc-head circle{fill:none;stroke:var(--ink);stroke-width:1.25;stroke-opacity:.13;}
+.ns-dial .nc-head{opacity:0;transition:opacity .8s var(--e-out);}
+.ns-dial.sweep .nc-head{opacity:1;}
+.ns-dial.enter .t-live,.ns-dial.enter .t-off{animation:nc-in .5s var(--e-out) both;animation-delay:var(--d);}
+.ns-dial.enter .lab,.ns-dial.enter .nc-wl{animation:nc-in .6s var(--e-out) both;animation-delay:var(--d);}
+@keyframes nc-in{from{opacity:0;}}
 .ns-rc{position:absolute;left:50%;top:calc(50% + (var(--gap) + var(--tool-h)) / 2);transform:translate(-50%,-50%);
-  width:min(520px,calc(100% - 48px));display:flex;flex-direction:column;align-items:center;text-align:center;}
-.ns-mark{width:40px;height:40px;border-radius:10px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:19px;margin-bottom:var(--s5);}
-.ns-rc h1{font-size:28px;line-height:1.18;font-weight:500;letter-spacing:-.025em;text-wrap:balance;margin-bottom:var(--s3);}
-.ns-rc p{max-width:400px;font-size:var(--fs-body);line-height:1.6;color:var(--ink2);text-wrap:pretty;margin-bottom:var(--s6);}
-.ns-rnote{margin-top:var(--s3);font-family:var(--mono);font-size:var(--fs-micro);color:var(--ink3);}
-.ns-cont{margin-top:var(--s8);display:inline-flex;align-items:center;gap:10px;max-width:100%;height:36px;padding:0 14px;border-radius:var(--pill);
+  width:min(420px,calc(100% - 48px));display:flex;flex-direction:column;align-items:center;text-align:center;}
+.ns-rc h1{max-width:12.5em;font-size:28px;line-height:1.18;font-weight:500;letter-spacing:-.025em;text-wrap:balance;margin-bottom:var(--s3);}
+.ns-rc p{max-width:380px;font-size:var(--fs-body);line-height:1.6;color:var(--ink2);text-wrap:pretty;margin-bottom:var(--s5);}
+.ns-ring.c1 .nc-more,.ns-ring.nr .nc-more{display:none;}   /* no ring on screen: no sentence about the ring */
+.ns-ring.c2 .ns-rc p{display:none;}
+.ns-ring.c2 .ns-rc h1{margin-bottom:var(--s5);}
+.ns-ring.c3 .ns-rc{width:min(392px,calc(100% - 48px));}
+.ns-ring.beside .ns-corner.l{display:none;}
+.ns-ring.c3 .ns-rc h1{font-size:24px;}
+.ns-ring.c3 .ns-rnote{display:none;}
+.ns-ring.c3 .ns-cont{max-width:min(100%,320px);}
+.ns-ring.nr .ns-dial{visibility:hidden;}
+.ns-rnote{margin-top:var(--s3);font-family:var(--mono);font-size:var(--fs-micro);line-height:1.6;color:var(--ink3);white-space:pre-line;}
+.ns-cont{margin-top:var(--s5);display:inline-flex;align-items:center;gap:10px;max-width:min(100%,380px);height:36px;padding:0 14px;border-radius:var(--pill);
   border:1px solid var(--line);font-size:var(--fs-sm);color:var(--ink2);transition:border-color var(--t-fast);}
 .ns-cont:hover{border-color:var(--hair);}
-.ns-cont .q{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.ns-cont>*{flex:none;white-space:nowrap;}
+.ns-cont .q{flex:0 1 auto;color:var(--ink);overflow:hidden;text-overflow:ellipsis;min-width:0;}
 .ns-corner{position:absolute;bottom:var(--s8);border-left:1px solid var(--hair);padding-left:var(--s3);max-width:300px;}
 .ns-corner.l{left:var(--s8);}.ns-corner.r{right:var(--s8);}
 .ns-ch{font-size:var(--fs-cap);color:var(--ink2);margin-bottom:6px;}
 .ns-cl{font-family:var(--mono);font-size:var(--fs-micro);line-height:1.6;color:var(--ink3);}
-@media(max-height:760px){.ns-dial .t-w{display:none;}}
 
 /* Desk: what moved in the analyst's own cases, answer first. */
 .ns-desk{max-width:1312px;margin:0 auto;padding:calc(var(--gap) + var(--tool-h) + 36px) 32px 48px;}
@@ -575,8 +594,8 @@ button.dk-row:hover{background:var(--on-glass);}
   .shell.on-start:not([data-start="stage"]) .stage{display:none;}
   .shell.on-start[data-start="stage"] .start{pointer-events:auto;}
   .ns-ring{height:auto;min-height:0;padding:24px 4px 8px;}
-  .ns-dial{display:none;}
-  .ns-rc{position:static;transform:none;width:100%;}
+  .ns-dial,.nc-more{display:none;}
+  .ns-rc{position:static;transform:none;width:100%;left:auto!important;}
   .ns-corner{position:static;margin-top:var(--s6);max-width:none;}
   .ns-cont .ns-mono{display:none;}
   .ns-desk,.ns-plan{padding:16px 4px 24px;}
@@ -3179,6 +3198,7 @@ function setRail(open,persist){
   if(persist){try{localStorage.setItem(RAIL_KEY,railExpanded?'1':'0');}catch(e){}}
   var rc=$('railCount');
   if(rc)rc.hidden=railExpanded||!loadHist().length;
+  if(onStart()&&ncPage()==='ring')ncDrawRing(false);   // the ring re-centres beside the drawer
 }
 function expandRail(){ setRail(!railExpanded,true); }
 /* Called from BOOT, not here: this sits above `var HIST_KEY`, and `var` hoists
@@ -8168,7 +8188,7 @@ function ncDownText(down,max){
   return down.slice(0,max).join(' · ')+(down.length>max?' · '+(down.length-max)+' more':'');
 }
 function ncRingNote(fams,cnt){
-  return(fams?cnt.live+' sources live · ':'')+'expanded into Arabic, Farsi, Hebrew · '+ncWinWords();
+  return(fams?cnt.live+' sources live · ':'')+ncWinWords()+'\nQueries expanded into Arabic, Farsi, Hebrew';
 }
 function ncCount(fams){
   var t=0,l=0,down=[];
@@ -8222,48 +8242,104 @@ function ncForm(id,ph){
     '<button type="submit" class="ns-go">Analyse</button></form>';
 }
 
-/* ── Ring ── */
-function ncDial(fams){
-  var cx=600,cy=450,R=330,h=[];
-  h.push('<circle class="r-h" cx="'+cx+'" cy="'+cy+'" r="'+R+'"/>');
-  if(fams){
-    var total=0;fams.forEach(function(f){total+=f.ticks.length;});
-    var G=fams.length,step=Math.min(6,(360-14*G)/Math.max(1,total)),gap=(360-step*total)/G,a=-60;
-    fams.forEach(function(f){
-      var a0=a;
-      f.ticks.forEach(function(t){
-        var r=(a-90)*Math.PI/180,c=Math.cos(r),s=Math.sin(r);
-        h.push('<line class="'+(t.s==='live'?'t-live':'t-off')+'" x1="'+(cx+R*c).toFixed(1)+'" y1="'+(cy+R*s).toFixed(1)+
-               '" x2="'+(cx+(R+16)*c).toFixed(1)+'" y2="'+(cy+(R+16)*s).toFixed(1)+'"><title>'+esc(t.n)+(t.s==='live'?'':' · '+esc(NC_STATE_WORD[t.s]||t.s))+'</title></line>');
-        a+=step;
+/* ── Ring ──
+   The families sit in a fixed order so the two large ones (Telegram, state
+   media) take the top and bottom and the small ones the sides, where their
+   labels have room. Angles are degrees clockwise from twelve o'clock. */
+var NC_RING_ORDER=['telegram','podcasts','academic','news','state_media','social'];
+function ncRingFams(fams){
+  if(!fams)return null;
+  return fams.slice().sort(function(a,b){
+    var i=NC_RING_ORDER.indexOf(a.k),j=NC_RING_ORDER.indexOf(b.k);return(i<0?99:i)-(j<0?99:j);});
+}
+function ncAngles(fams){
+  var total=0;fams.forEach(function(f){total+=f.ticks.length;});
+  var G=fams.length,step=Math.min(6,(360-14*G)/Math.max(1,total)),gap=(360-step*total)/G;
+  var a=-(fams[0].ticks.length-1)*step/2,out=[];
+  fams.forEach(function(f){var t=[];f.ticks.forEach(function(){t.push(a);a+=step;});out.push(t);a+=gap;});
+  return out;
+}
+function ncPt(cx,cy,r,a){var t=(a-90)*Math.PI/180;return[cx+r*Math.cos(t),cy+r*Math.sin(t)];}
+/* A family label at angle a, just outside the ticks: anchored away from the
+   ring, above it on the top half and below it on the bottom half. b is the
+   label's box (two lines, w wide). */
+function ncLabBox(g,a,w,off){
+  var p=ncPt(g.cx,g.cy,g.R+(off||28),a),t=(a-90)*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
+  var anc=c>0.3?'start':(c<-0.3?'end':'middle');
+  var base=s<-0.45?p[1]-20:(s>0.45?p[1]+11:p[1]-4);
+  var x0=anc==='start'?p[0]:(anc==='end'?p[0]-w:p[0]-w/2);
+  return{x:p[0],y:base,anc:anc,b:[x0,base-10,x0+w,base+19]};
+}
+function ncHit(a,b,m){return!(b[0]>a[2]+m||b[2]<a[0]-m||b[1]>a[3]+m||b[3]<a[1]-m);}
+/* Each label takes the best free spot on its own arc: smallest families
+   first, nearest the middle of the arc, sides before top and bottom. Null
+   when one cannot be placed at this radius. */
+function ncPlaceLabels(g,fams,ang,widths,obst){
+  var placed=[],out=[];
+  var order=fams.map(function(f,i){return i;}).sort(function(i,j){return fams[i].ticks.length-fams[j].ticks.length;});
+  for(var oi=0;oi<order.length;oi++){
+    var i=order[oi],t=ang[i],a0=t[0],a1=t[t.length-1],best=null;
+    [0.5,0.35,0.65,0.2,0.8,0,1].forEach(function(f){[28,36].forEach(function(off){
+      if(t.length===1&&f!==0.5)return;
+      var a=a0+(a1-a0)*f,lb=ncLabBox(g,a,widths[i],off),b=lb.b;
+      if(b[0]<8||b[1]<8||b[2]>g.W-8||b[3]>g.H-8)return;
+      var nx=Math.max(b[0],Math.min(g.cx,b[2])),ny=Math.max(b[1],Math.min(g.cy,b[3]));
+      if(Math.sqrt((nx-g.cx)*(nx-g.cx)+(ny-g.cy)*(ny-g.cy))<g.R+24)return;   // clear of a tick at full reach (R+19)
+      if(obst.some(function(o){return ncHit(o,b,0);})||placed.some(function(o){return ncHit(o,b,10);}))return;
+      var sc=Math.abs(f-0.5)+(lb.anc==='middle'?0.25:0)+(off>28?0.1:0);
+      if(!best||sc<best.sc)best={sc:sc,a:a,lb:lb};
+    });});
+    if(!best)return null;
+    placed.push(best.lb.b);out[i]={a:best.a,x:best.lb.x,y:best.lb.y,anc:best.lb.anc};
+  }
+  return out;
+}
+/* The dial as drawn before the page is measured (and in tests). */
+function ncGeoDefault(fams){
+  var g={W:1200,H:900,cx:600,cy:450,R:300};
+  var rf=ncRingFams(fams);
+  if(rf){var ang=ncAngles(rf);g.labs=rf.map(function(f,i){var t=ang[i],L=ncLabBox(g,(t[0]+t[t.length-1])/2,0);return{a:0,x:L.x,y:L.y,anc:L.anc};});}
+  return g;
+}
+function ncDial(fams,geo){
+  var g=geo||ncGeoDefault(fams),cx=g.cx,cy=g.cy,R=g.R,h=[],k=0;
+  function f1(v){return v.toFixed(1);}
+  h.push('<circle class="r-h" cx="'+f1(cx)+'" cy="'+f1(cy)+'" r="'+R+'"/>');
+  // The reading head: overlapping arcs on the hairline that fade behind the sweep.
+  var circ=2*Math.PI*R;
+  h.push('<g class="nc-head">'+NC_HEAD.map(function(deg){return'<circle data-l="'+deg+'" cx="'+f1(cx)+'" cy="'+f1(cy)+'" r="'+R+'" stroke-dasharray="'+(circ*deg/360).toFixed(1)+' '+circ.toFixed(1)+'"/>';}).join('')+'</g>');
+  var rf=ncRingFams(fams);
+  if(rf){
+    var ang=ncAngles(rf);
+    rf.forEach(function(f,i){
+      ang[i].forEach(function(a,j){
+        var t=f.ticks[j],p0=ncPt(cx,cy,R,a),p1=ncPt(cx,cy,R+14,a);
+        h.push('<line class="'+(t.s==='live'?'t-live':'t-off')+'" data-f="'+esc(f.k)+'" data-a="'+a.toFixed(2)+'" style="--d:'+(k++*14)+'ms" x1="'+f1(p0[0])+'" y1="'+f1(p0[1])+
+               '" x2="'+f1(p1[0])+'" y2="'+f1(p1[1])+'"><title>'+esc(t.n)+(t.s==='live'?'':' · '+esc(NC_STATE_WORD[t.s]||t.s))+'</title></line>');
       });
-      var a1=a-step,mid=(a0+a1)/2;
-      if(Math.sin((mid-90)*Math.PI/180)>0.9)mid=a1+2;           // no label under the bottom of the ring
-      var r=(mid-90)*Math.PI/180,c=Math.cos(r),s=Math.sin(r);
-      var lx=cx+(R+30)*c,ly=cy+(R+30)*s,anc=c>0.2?'start':(c<-0.2?'end':'middle');
-      ly+=s<-0.5?-14:(s>0.5?10:-4);
-      h.push('<text class="d-l" x="'+lx.toFixed(0)+'" y="'+ly.toFixed(0)+'" text-anchor="'+anc+'">'+esc(f.name)+'</text>');
-      h.push('<text class="d-s" x="'+lx.toFixed(0)+'" y="'+(ly+15).toFixed(0)+'" text-anchor="'+anc+'">'+esc(f.sub)+'</text>');
-      a+=gap;
+      var L=g.labs&&g.labs[i];
+      if(L)h.push('<g class="lab" data-f="'+esc(f.k)+'" style="--d:'+(420+i*70)+'ms"><text class="d-l" x="'+f1(L.x)+'" y="'+f1(L.y)+'" text-anchor="'+L.anc+'">'+esc(f.name)+'</text>'+
+                  '<text class="d-s" x="'+f1(L.x)+'" y="'+f1(L.y+15)+'" text-anchor="'+L.anc+'">'+esc(f.sub)+'</text></g>');
     });
   }
-  // The time window as an instrument setting: 90 days, the chosen span lit.
+  // The time window as an instrument setting: 90 marks just inside the ring,
+  // the chosen span lit, ending at twelve o'clock (now).
   var n=ncWinDays();
   for(var d=0;d<90;d++){
-    var r=(d*4-90+2)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),on=d>=90-n;
-    h.push('<line class="t-w'+(on?' on':'')+'" x1="'+(cx+294*c).toFixed(1)+'" y1="'+(cy+294*s).toFixed(1)+'" x2="'+(cx+300*c).toFixed(1)+'" y2="'+(cy+300*s).toFixed(1)+'"/>');
+    var p0=ncPt(cx,cy,R-11,d*4+2),p1=ncPt(cx,cy,R-6,d*4+2);
+    h.push('<line class="t-w'+(d>=90-n?' on':'')+'" data-i="'+d+'" x1="'+f1(p0[0])+'" y1="'+f1(p0[1])+'" x2="'+f1(p1[0])+'" y2="'+f1(p1[1])+'"/>');
   }
-  h.push('<text class="d-s" x="'+cx+'" y="'+(cy-300+28)+'" text-anchor="middle">Window · '+esc(ncWinWords())+'</text>');
+  if(!g.noWl)h.push('<text class="d-s nc-wl" style="--d:600ms" x="'+f1(cx)+'" y="'+f1(cy-R+34)+'" text-anchor="middle">Window · '+esc(ncWinWords())+'</text>');
   return h.join('');
 }
 function ncRing(){
   var fams=ncFamilies(ncStatus),cnt=ncCount(fams),last=ncLastCase(),wl=loadWL();
   var h='<div class="ns-ring">';
   h+='<svg class="ns-dial" id="ncDial" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+ncDial(fams)+'</svg>';
-  h+='<div class="ns-rc"><div class="ns-mark" aria-hidden="true">X</div>'+
+  h+='<div class="ns-rc">'+
      '<h1>What is being pushed, and by whom?</h1>'+
-     '<p>Name a claim, a tag, an actor or a story. XTag collects it from every source on the ring and shows its work.</p>'+
-     ncForm('ncQ','A claim, a tag, an actor or a story')+
+     '<p>Name a claim, a tag, an actor or a story.<span class="nc-more"> XTag collects it from every source on the ring and shows its work.</span></p>'+
+     ncForm('ncQ',NC_PH[0])+
      '<div class="ns-rnote" id="ncRingNote">'+esc(ncRingNote(fams,cnt))+'</div>';
   if(last)h+='<button type="button" class="ns-cont" data-act="hist" data-i="'+last.i+'"><span class="ns-unk">Continue</span>'+
      '<span class="q">'+esc(last.e.q)+'</span>'+ncBand(last.e)+'<span class="ns-mono ns-unk" style="font-size:11px">'+esc(relTime(last.e.ts))+'</span></button>';
@@ -8285,6 +8361,160 @@ function ncRing(){
   h+='</div></aside></div>';
   return h;
 }
+
+/* ── Ring layout (browser only) ──
+   Reach is how far the search block's ink extends from the ring's centre:
+   text is measured by its line boxes, not its block width. The ring takes
+   the largest radius that fits the page with every label placed, and never
+   less than reach plus clear air. */
+var ncGeo=null,ncCv=null;
+function ncTextW(str,font){
+  if(!ncCv)ncCv=document.createElement('canvas').getContext('2d');
+  ncCv.font=font;return ncCv.measureText(str).width;
+}
+function ncReach(rc,ox,oy){
+  var d=0,top=Infinity;
+  Array.prototype.forEach.call(rc.children,function(el){
+    var rs;
+    if(el.tagName==='H1'||el.tagName==='P'||el.classList.contains('ns-rnote')){var rg=document.createRange();rg.selectNodeContents(el);rs=rg.getClientRects();}
+    else rs=[el.getBoundingClientRect()];
+    Array.prototype.forEach.call(rs,function(r){
+      if(!r.width||!r.height)return;
+      [r.left-ox,r.right-ox].forEach(function(x){[r.top-oy,r.bottom-oy].forEach(function(y){d=Math.max(d,Math.sqrt(x*x+y*y));});});
+      top=Math.min(top,r.top-oy);
+    });
+  });
+  return{d:d,top:top};
+}
+var NC_AIR=32;   // reach to ring: 21px of air inside the window marks, which sit 6–11px inside the ring
+function ncLayoutRing(){
+  var root=$('start'),ring=root&&root.querySelector('.ns-ring'),svg=$('ncDial'),rc=ring&&ring.querySelector('.ns-rc');
+  ncGeo=null;
+  if(!ring||!svg||!rc)return null;
+  ring.classList.remove('c1','c2','c3','nr','beside');
+  var sr=svg.getBoundingClientRect();
+  if(!sr.width||!sr.height){rc.style.left='';return null;}   // column layout: no ring
+  // With the saved-cases drawer open, the ring centres in the space beside it.
+  var rail=$('rail'),rl=0,rr=null;
+  if(rail&&rail.classList.contains('expanded')){rr=rail.getBoundingClientRect();
+    if(rr.width&&rr.right<sr.left+sr.width/2)rl=Math.max(0,rr.right-sr.left+16);else rr=null;}
+  var W=sr.width,H=sr.height,cx=rl+(W-rl)/2,cy=H/2;
+  rc.style.left=cx.toFixed(1)+'px';
+  // The drawer covers the Collection corner's place; its footer links to source status.
+  if(rl)ring.classList.add('beside');
+  var fams=ncRingFams(ncFamilies(ncStatus)),ang=fams?ncAngles(fams):null;
+  var cs=getComputedStyle(document.documentElement);
+  var fl='12px '+(cs.getPropertyValue('--sans').trim()||'sans-serif'),fm='11px '+(cs.getPropertyValue('--mono').trim()||'monospace');
+  var widths=fams?fams.map(function(f){return Math.ceil(Math.max(ncTextW(f.name,fl),ncTextW(f.sub,fm)))+2;}):[];
+  var obst=[];
+  Array.prototype.forEach.call(ring.querySelectorAll('.ns-corner'),function(c){
+    var r=c.getBoundingClientRect();if(r.width)obst.push([r.left-sr.left-14,r.top-sr.top-14,r.right-sr.left+14,r.bottom-sr.top+14]);});
+  if(rr)obst.push([rr.left-sr.left,rr.top-sr.top-14,rr.right-sr.left+14,rr.bottom-sr.top+14]);
+  var Rcap=Math.floor(Math.min(340,H/2-26,(W-rl)/2-160));
+  var levels=['','c1','c2','c3'];
+  for(var li=0;li<levels.length;li++){
+    if(levels[li])ring.classList.add(levels[li]);
+    var reach=ncReach(rc,sr.left+cx,sr.top+cy),Rmin=Math.ceil(reach.d+NC_AIR);
+    for(var R=Rcap;R>=Rmin;R-=2){
+      if(obst.some(function(o){var nx=Math.max(o[0],Math.min(cx,o[2])),ny=Math.max(o[1],Math.min(cy,o[3]));
+        return Math.sqrt((nx-cx)*(nx-cx)+(ny-cy)*(ny-cy))<R+22;}))continue;   // ticks would cross a corner
+      var g={W:W,H:H,cx:cx,cy:cy,R:R};
+      var labs=fams?ncPlaceLabels(g,fams,ang,widths,obst):[];
+      if(!labs)continue;
+      g.labs=labs;g.noWl=reach.top<-R+48;
+      return(ncGeo=g);
+    }
+  }
+  ring.classList.remove('c1','c2','c3');   // with no ring to clear, the search block is shown in full
+  ring.classList.add('nr');       // too small for a ring that clears the search
+  return null;
+}
+
+/* ── Ring motion ──
+   Entrance: the ticks come in clockwise, then the labels. After it, a slow
+   sweep reads round the ring and each live source brightens as it passes;
+   sources that are off, paused or signed out stay dim, because XTag is not
+   reading them. The sweep quickens while a query is typed, holds still with
+   reduced motion, and stops when the page is hidden or left. */
+var NC_SWEEP_MS=9000,NC_TRAIL=70,NC_HEAD=[6,12,20,32,48,70],NC_REACH=5;   // a lit tick reaches 5px further out
+var ncSw={raf:0,a:0,t:0,v:1,ticks:[],head:[],win:null,entered:false,enterT:0};
+function ncMotionOk(){
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
+  return!!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red 50%, blue)'));
+}
+function ncSweep(fromStart){
+  if(fromStart&&ncSw.ticks.length)ncSw.a=ncSw.ticks[0].a-6;
+  if(ncSw.raf||!ncSw.ticks.length||!ncMotionOk())return;
+  ncSw.t=0;ncSw.raf=requestAnimationFrame(ncSweepFrame);
+}
+function ncSweepFrame(ts){
+  ncSw.raf=0;
+  var svg=$('ncDial');
+  if(!svg||!onStart()||document.hidden||svg.classList.contains('enter'))return;
+  var dt=ncSw.t?Math.min(64,ts-ncSw.t):16;ncSw.t=ts;
+  var q=$('ncQ'),want=(q&&q.value.trim())?2.4:1;
+  ncSw.v+=(want-ncSw.v)*Math.min(1,dt/500);
+  ncSw.a=(ncSw.a+dt*360/NC_SWEEP_MS*ncSw.v)%360;
+  if(!svg.classList.contains('sweep'))svg.classList.add('sweep');
+  for(var h=0;h<ncSw.head.length;h++){var hd=ncSw.head[h];hd.el.setAttribute('transform','rotate('+(ncSw.a-hd.l-90).toFixed(2)+' '+hd.c+')');}
+  for(var i=0;i<ncSw.ticks.length;i++){
+    var tk=ncSw.ticks[i],d=((ncSw.a-tk.a)%360+360)%360,k=d<NC_TRAIL?Math.pow(1-d/NC_TRAIL,1.6):0;
+    if(k>0.02){
+      tk.el.style.stroke='color-mix(in srgb, var(--ink) '+Math.round(k*100)+'%, var(--ink3))';
+      var L=14+NC_REACH*k;tk.el.setAttribute('x2',(tk.x+tk.ux*L).toFixed(1));tk.el.setAttribute('y2',(tk.y+tk.uy*L).toFixed(1));tk.on=true;
+    }else if(tk.on){
+      tk.el.style.stroke='';tk.el.setAttribute('x2',(tk.x+tk.ux*14).toFixed(1));tk.el.setAttribute('y2',(tk.y+tk.uy*14).toFixed(1));tk.on=false;
+    }
+  }
+  ncSw.raf=requestAnimationFrame(ncSweepFrame);
+}
+/* The longest placeholder that fits the box: phones get a shorter one. */
+var NC_PH=['Claim, tag, actor or story','Claim, tag or actor','Claim or tag'];
+function ncFitPh(){
+  var q=$('ncQ');if(!q||!q.clientWidth)return;
+  var cs=getComputedStyle(q),font=cs.fontSize+' '+cs.fontFamily,room=q.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0)-4;
+  for(var i=0;i<NC_PH.length;i++)if(i===NC_PH.length-1||ncTextW(NC_PH[i],font)<=room){q.placeholder=NC_PH[i];return;}
+}
+function ncDrawRing(enter){
+  ncFitPh();
+  var svg=$('ncDial');if(!svg)return;
+  var g=ncLayoutRing();
+  if(!g){ncSw.ticks=[];return;}
+  svg.setAttribute('viewBox','0 0 '+g.W.toFixed(2)+' '+g.H.toFixed(2));
+  var fams=ncFamilies(ncStatus);
+  svg.innerHTML=ncDial(fams,g);
+  ncSw.win=ncWinDays();
+  ncSw.ticks=Array.prototype.map.call(svg.querySelectorAll('.t-live'),function(el){
+    var a=parseFloat(el.getAttribute('data-a')),t=(a-90)*Math.PI/180;
+    return{el:el,a:a,x:+el.getAttribute('x1'),y:+el.getAttribute('y1'),ux:Math.cos(t),uy:Math.sin(t),on:false};});
+  ncSw.head=Array.prototype.map.call(svg.querySelectorAll('.nc-head circle'),function(el){return{el:el,l:+el.getAttribute('data-l'),c:g.cx.toFixed(1)+' '+g.cy.toFixed(1)};});
+  svg.onmouseover=function(e){var l=e.target.closest&&e.target.closest('.lab');if(!l)return;var f=l.getAttribute('data-f');
+    Array.prototype.forEach.call(svg.querySelectorAll('.t-live'),function(t){t.classList.toggle('hot',t.getAttribute('data-f')===f);});};
+  svg.onmouseout=function(e){if(e.target.closest&&e.target.closest('.lab'))Array.prototype.forEach.call(svg.querySelectorAll('.t-live.hot'),function(t){t.classList.remove('hot');});};
+  if(fams&&enter&&!ncSw.entered&&ncMotionOk()){
+    ncSw.entered=true;svg.classList.add('enter');
+    clearTimeout(ncSw.enterT);
+    ncSw.enterT=setTimeout(function(){svg.classList.remove('enter');ncSweep(true);},Math.min(1400,ncSw.ticks.length*14+700));
+  }else if(fams){ncSw.entered=true;if(!svg.classList.contains('enter'))ncSweep(false);}
+}
+/* The window marks fill or retract from twelve o'clock when the window changes. */
+function ncWinUpdate(){
+  var svg=$('ncDial');if(!svg)return;
+  var n=ncWinDays(),n0=ncSw.win==null?n:ncSw.win;ncSw.win=n;
+  Array.prototype.forEach.call(svg.querySelectorAll('.t-w'),function(m){
+    var d=+m.getAttribute('data-i'),on=d>=90-n;
+    if(on===m.classList.contains('on'))return;
+    m.style.transitionDelay=(on?(89-n0-d):(d-(90-n0)))*6+'ms';
+    m.classList.toggle('on',on);
+  });
+  var wl=svg.querySelector('.nc-wl');if(wl)wl.textContent='Window · '+ncWinWords();
+}
+var ncRT=0;
+window.addEventListener('resize',function(){
+  if(ncRT)return;
+  ncRT=requestAnimationFrame(function(){ncRT=0;if(onStart()&&ncPage()==='ring')ncDrawRing(false);});
+});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&onStart()&&ncPage()==='ring')ncSweep(false);});
 
 /* ── Desk ── */
 function ncDeskHead(h){
@@ -8504,6 +8734,10 @@ function renderStart(){
   var crumb=$('crumbQ');if(crumb)crumb.textContent='New case';
   if(page==='stage')ncDrawGhost();
   else if(ncGhost){XG.reset();ncGhost=null;}
+  if(page==='ring'){
+    ncSw.entered=false;ncDrawRing(true);
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(onStart()&&ncPage()==='ring')ncDrawRing(false);});
+  }
   var q=$('ncQ');
   if(q&&keep!==null){q.value=keep;q.focus();if(page==='plan')ncPlanType(keep);}
 }
@@ -8522,12 +8756,13 @@ function setStart(on){
    so a half-typed query is not wiped. */
 function refreshStartStatus(){
   var page=ncPage();
-  if(page==='ring'){var d=$('ncDial');if(d)d.innerHTML=ncDial(ncFamilies(ncStatus));
+  if(page==='ring'){
     var root=$('start'),rc=root&&root.querySelector('.ns-corner.l .ns-cl');
     var fams=ncFamilies(ncStatus),cnt=ncCount(fams);
     if(rc)rc.innerHTML=fams?cnt.live+' of '+cnt.total+' sources live<br/>'+esc(ncDownText(cnt.down,3))+'<br/>Telegram: public channels only':
       (ncStatusFailed?'Source status unavailable':'Reading source status…');
     var rn=$('ncRingNote');if(rn)rn.textContent=ncRingNote(fams,cnt);
+    ncDrawRing(true);
   }else if(page==='plan'){
     var c=$('plCollect');if(c)c.innerHTML=ncPlanCollect();
     var cap=$('plCap');if(cap)cap.innerHTML=ncPlanCap();
@@ -8553,8 +8788,13 @@ document.addEventListener('change',function(ev){
   var t=ev.target;
   if(t&&t.hasAttribute&&t.hasAttribute('data-nc-win')){
     var w=$('win');if(w){w.value=t.value;try{localStorage.setItem('xtag_win',t.value);}catch(e){}}
-    refreshStartStatus();
-    if(ncPage()==='ring'){var d=$('ncDial');if(d)d.innerHTML=ncDial(ncFamilies(ncStatus));}
+    if(ncPage()==='ring'){
+      ncWinUpdate();
+      var rn=$('ncRingNote');if(rn)rn.textContent=ncRingNote(ncFamilies(ncStatus),ncCount(ncFamilies(ncStatus)));
+      // the note's width changed: keep the ring clear of it once the marks have moved
+      setTimeout(function(){var g=ncGeo,rc=$('start')&&$('start').querySelector('.ns-rc'),sv=$('ncDial');
+        if(g&&rc&&sv){var r=sv.getBoundingClientRect();if(ncReach(rc,r.left+g.cx,r.top+g.cy).d+NC_AIR>g.R)ncDrawRing(false);}},700);
+    }else refreshStartStatus();
   }
 });
 document.addEventListener('input',function(ev){
