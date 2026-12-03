@@ -168,13 +168,21 @@ right): *For this session* lasts until the tab closes, *Make it my default* keep
 browser until changed. Settings also holds the Night/Day theme.
 
 The public landing page (`templates/landing.html`, "Operator", Dec 2026) uses the same type and
-colour. Its hero is a live replay of an illustrative sample case being run: query, sixteen
-sources, the relevance gate, posts per hour, coordination, then the verdict. It has play,
-pause, a scrubber and stage jumps, and holds on the finished state under reduced motion. The
-replay logic lives in the page's `<template id="xt-hero-tpl">` and `XTagHero` class, mounted by a
-small binding runtime (`XTBind`) with no framework and no build step. Everything below the hero
-is plain HTML: the Narrative, Graph and Timeline views of the finished case, capability sections
-that animate in, the desks and the evidence figures. `tests/test_landing.py` checks it.
+colour. Every section is built to fit one screen, from a 1210×681 laptop window to phones and
+tablets. The nav is fixed and marks the section in view.
+- **Hero.** A live replay of an illustrative sample case being run: query, sixteen sources, the
+  relevance gate, posts per hour, coordination, then the verdict. Its state shows in a Ring
+  instead of player controls: one tick per source around the outside, lit as each returns; the
+  five stages inside; the stage number in the middle. Tapping the Ring pauses it.
+- **Replay and stage jumps.** These live in "Pick a desk. Watch it run." and are sent to the hero
+  as `xt-replay` and `xt-seek` window events.
+- **How the hero is built.** The tilted screen is sized from the viewport, allowing for its
+  perspective overhang. The replay logic is the page's `<template id="xt-hero-tpl">` and
+  `XTagHero` class, mounted by a small binding runtime (`XTBind`) with no framework and no build
+  step.
+- **"One case, end to end".** The console is scaled to fit the section, with working Narrative,
+  Graph and Timeline views.
+- **Checks.** `tests/test_landing.py` checks the page.
 
 ## GDELT (`gdelt.py`)
 
