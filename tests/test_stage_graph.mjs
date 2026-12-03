@@ -72,7 +72,7 @@ chk('a report tab always opens the sheet', js.includes("function setMode(btn){\n
 chk('unknowns are shown as unknown', js.includes('Do not read this as absence.'));
 
 console.log('\n=== the shell still carries what the console depends on ===');
-for (const id of ['q','win','rail','railHist','railCount','railCountN','split','report','hero','gridPanel','mediaGrid',
+for (const id of ['q','win','rail','railHist','railCount','railCountN','split','report','start','setPop','gridPanel','mediaGrid',
                   'filterPanel','sortPanel','watchPanel','load','ldPills','ldStatus','xgSvg','strip','inspBody','xgLegend'])
   chk(`#${id} is in the markup`, html.includes(`id="${id}"`));
 chk('the three report tabs are intact', ['narrative','entities','timeline'].every(m => html.includes(`data-mode="${m}"`)));

@@ -1903,7 +1903,7 @@ QUERY_LEXICON: dict[str, dict[str, list]] = {
     "yemen":       {"ar": ["اليمن"], "fa": ["یمن"], "he": ["תימן"]},
     "houthi":      {"ar": ["الحوثي", "أنصار الله"], "fa": ["حوثی"], "he": ["חות'ים"]},
     "nasrallah":   {"ar": ["نصر الله"], "fa": ["نصرالله"], "he": ["נסראללה"]},
-    "khamenei":    {"ar": ["خامنئي"], "fa": ["خامنه‌ای"], "he": ["ח'אמנputti"]},
+    "khamenei":    {"ar": ["خامنئي"], "fa": ["خامنه‌ای"], "he": ["ח'אמנאי"]},
     "idf":         {"ar": ["الجيش الإسرائيلي"], "fa": ["ارتش اسرائیل"], "he": ["צה\"ל"]},
     "ceasefire":   {"ar": ["وقف إطلاق النار"], "fa": ["آتش‌بس"], "he": ["הפסקת אש"]},
     "nuclear":     {"ar": ["نووي"], "fa": ["هسته‌ای"], "he": ["גרעיני"]},
@@ -5775,6 +5775,72 @@ def api_brief():
     if result.get("brief"): _cache_put(cache_key,result)
     return jsonify(result)
 
+def _platform_states() -> dict:
+    """What each collector will do on the next search, for the New case page.
+
+    'live'    — it runs.
+    'off'     — a key it needs is not set, so it returns nothing.
+    'paused'  — switched off in code (Instagram, until the provider returns posts).
+    'nologin' — Bluesky without credentials falls back to the public AppView,
+                which often refuses search; it is not counted as live.
+    Mirrors the guards at the top of each search_* function, not a guess."""
+    sb = bool(SCRAPEBADGER_KEY)
+    def on(ok): return "live" if ok else "off"
+    return {
+        "x": on(sb), "tiktok": on(sb),
+        "reddit": on(sb or bool(REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET)),
+        "instagram": on(sb) if INSTAGRAM_ENABLED else "paused",
+        "youtube": on(bool(YOUTUBE_API_KEY)),
+        "bluesky": "live" if (BLUESKY_IDENTIFIER and BLUESKY_APP_PASSWORD) else "nologin",
+        "mastodon": "live", "hackernews": "live",
+        "gnews": "live", "google": on(bool(SERPAPI_KEY)), "gdelt": "live",
+        "telegram": on(bool(TELEGRAM_CHANNELS)), "state_media": "live",
+        "podcasts": "live", "academic": "live",
+    }
+
+
+_EXPAND_STOP = {"the","and","for","with","from","that","this","into","over","about","after",
+                "before","their","they","its","are","was","were","has","have","had","not",
+                "but","all","any","who","what","when","where","why","how","new","on","of",
+                "in","to","by","at","as","is","it","an","a","or"}
+
+
+def expand_preview(q: str) -> dict:
+    """The query expansion a run WILL use, computed from the lexicon alone.
+
+    The New case page calls this as the analyst types, so it must cost nothing:
+    no model call and no database read. It mirrors expand_query()'s rules,
+    including the one that surprises people — when any lexicon term matches,
+    the model fallback is skipped, so the remaining words are searched in
+    English only. `english_only` names those words."""
+    key = (q or "").lower().strip()[:200]
+    out = {"query": key, "en": [key] if key else [], "ar": [], "fa": [], "he": [],
+           "matched": [], "english_only": [], "model_fallback": False}
+    if not key:
+        return out
+    for term, tr in QUERY_LEXICON.items():
+        if term in key:
+            out["matched"].append(term)
+            for lg in ("ar", "fa", "he"):
+                for v in tr.get(lg) or []:
+                    if v not in out[lg]:
+                        out[lg].append(v)
+    words = [w for w in re.findall(r"[a-z\u00c0-\u024f]+", key) if len(w) > 2 and w not in _EXPAND_STOP]
+    if out["matched"]:
+        out["english_only"] = [w for w in dict.fromkeys(words)
+                               if not any(w in t or t in w for t in out["matched"])]
+    else:
+        # Same condition expand_query() uses for its model fallback.
+        out["model_fallback"] = bool(ANTHROPIC_API_KEY and len(key) < 60)
+    return out
+
+
+@app.route("/api/expand")
+@rate_limit(240, 60)        # typed-ahead from the New case page; lexicon only, no I/O
+def api_expand():
+    return jsonify(expand_preview(request.args.get("q") or ""))
+
+
 @app.route("/api/status")
 def api_status():
     return jsonify({"sources":{"youtube":bool(YOUTUBE_API_KEY),"serpapi":bool(SERPAPI_KEY),
@@ -5784,6 +5850,7 @@ def api_status():
                                "podcast_index":bool(PODCAST_INDEX_KEY and PODCAST_INDEX_SECRET),
                                "gdelt":True,"state_media":True,"academic":True,
                                "telegram":bool(TELEGRAM_CHANNELS),"notebooklm":bool(NOTEBOOKLM_AUTH_ARCHIVE)},
+                    "platforms":_platform_states(),
                     "narrative_engine":"active","version":"2.1",
                     "persistence":db.health(),
                     # Which method actually clusters claims. A lexical run cannot

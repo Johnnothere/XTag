@@ -417,24 +417,218 @@ button{background:none;border:none;cursor:pointer;}
    contrast against whatever is behind them because nothing is behind them.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── Hero: the new-case card ── */
-.hero{display:flex;flex-direction:column;align-items:flex-start;max-width:760px;}
-.hero-sub{font-size:var(--fs-sm);color:var(--ink3);margin-bottom:var(--s3);}
-.hero-mark{font-weight:500;font-size:clamp(28px,3.2vw,40px);letter-spacing:-.025em;line-height:1.12;margin-bottom:var(--s4);color:var(--ink);text-wrap:balance;}
-.hero-desc{font-size:15px;color:var(--ink2);max-width:58ch;line-height:1.6;margin-bottom:var(--s6);}
-.hero-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2);margin-bottom:var(--s6);width:100%;}
-.hero-mode{background:var(--on-glass);border:1px solid var(--on-glass-line);border-radius:var(--r);
-  padding:var(--s3) var(--s4);cursor:pointer;text-align:left;min-width:0;
+/* ═══ NEW CASE PAGE (Dec 2026) ════════════════════════════════════════════════
+   What the console shows before a case exists. Four layouts read the same real
+   data (source status, the saved-case index, watchlists); the analyst picks one
+   in Settings, for this tab only or as the default for this browser. Ring is
+   the standard. The page is the content layer: opaque, except Stage, which
+   lets the last case's graph show through the glass. */
+.start{position:absolute;inset:0;z-index:9;display:none;overflow-y:auto;background:var(--bg);color:var(--ink);}
+.shell.on-start .start{display:block;}
+.shell.on-start .split{display:none;}
+.shell.on-start .search-bar{display:none;}
+.shell.on-start .views{margin-left:auto;opacity:.45;pointer-events:none;}
+.shell.on-start:not([data-start="stage"]) .stage{visibility:hidden;}
+.shell.on-start[data-start="stage"] .start{background:transparent;pointer-events:none;}
+.shell.on-start[data-start="stage"] .stage{opacity:.5;pointer-events:none;}
+.start .glass{pointer-events:auto;}
+.ns-label{font-size:var(--fs-sm);color:var(--ink3);margin-bottom:var(--s2);}
+.ns-mono{font-family:var(--mono);font-variant-numeric:tabular-nums;}
+.ns-form{display:flex;align-items:center;gap:var(--s2);width:100%;height:52px;padding:0 6px 0 16px;border-radius:var(--r-lg);
+  background:var(--glass-base);border:1px solid var(--glass-border);box-shadow:var(--glass-cast-sm),inset 0 1px 0 var(--glass-rim-top);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  transition:border-color var(--t-fast);pointer-events:auto;}
+.ns-form:focus-within{border-color:var(--accent);}
+.ns-form>.ti{font-size:16px;color:var(--ink3);flex:none;}
+.ns-form input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:15px;caret-color:var(--accent);}
+.ns-form input::placeholder{color:var(--ink3);}
+.ns-win{flex:none;height:32px;border:0;border-radius:var(--r-xs);padding:0 6px;background:transparent;color:var(--ink2);
+  font-family:var(--mono);font-size:var(--fs-cap);cursor:pointer;}
+.ns-go{flex:none;height:36px;padding:0 16px;border-radius:var(--r-sm);background:var(--ink);color:var(--bg);font-size:var(--fs-sm);font-weight:500;
+  transition:opacity var(--t-fast),transform var(--t-fast);}
+.ns-go:hover{opacity:.88;}.ns-go:active{transform:scale(.98);}
+.ns-band{font-family:var(--mono);font-size:var(--fs-cap);color:var(--tw,var(--ink3));white-space:nowrap;}
+.ns-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--tw,var(--ink3));margin-right:7px;vertical-align:1px;}
+.ns-link{font-size:var(--fs-cap);color:var(--ink2);}
+.ns-link:hover{color:var(--ink);}
+.ns-unk{color:var(--ink3);}
+
+/* Ring: every source XTag collects from, one tick each, around one search. */
+.ns-ring{position:relative;height:100%;min-height:660px;}
+.ns-dial{position:absolute;left:0;right:0;bottom:0;top:calc(var(--gap) + var(--tool-h));width:100%;height:calc(100% - var(--gap) - var(--tool-h));}
+.ns-dial .t-live{stroke:var(--ink3);stroke-width:1.5;}
+.ns-dial .t-off{stroke:var(--ink4);stroke-width:1.5;stroke-dasharray:2 3;}
+.ns-dial .t-w{stroke:var(--surface3);stroke-width:1;}
+.ns-dial .t-w.on{stroke:var(--ink);stroke-width:1.5;}
+.ns-dial .r-h{fill:none;stroke:var(--line2);}
+.ns-dial .d-l{fill:var(--ink2);font-family:var(--sans);font-size:12px;}
+.ns-dial .d-s{fill:var(--ink3);font-family:var(--mono);font-size:11px;}
+.ns-rc{position:absolute;left:50%;top:calc(50% + (var(--gap) + var(--tool-h)) / 2);transform:translate(-50%,-50%);
+  width:min(520px,calc(100% - 48px));display:flex;flex-direction:column;align-items:center;text-align:center;}
+.ns-mark{width:40px;height:40px;border-radius:10px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:19px;margin-bottom:var(--s5);}
+.ns-rc h1{font-size:28px;line-height:1.18;font-weight:500;letter-spacing:-.025em;text-wrap:balance;margin-bottom:var(--s3);}
+.ns-rc p{max-width:400px;font-size:var(--fs-body);line-height:1.6;color:var(--ink2);text-wrap:pretty;margin-bottom:var(--s6);}
+.ns-rnote{margin-top:var(--s3);font-family:var(--mono);font-size:var(--fs-micro);color:var(--ink3);}
+.ns-cont{margin-top:var(--s8);display:inline-flex;align-items:center;gap:10px;max-width:100%;height:36px;padding:0 14px;border-radius:var(--pill);
+  border:1px solid var(--line);font-size:var(--fs-sm);color:var(--ink2);transition:border-color var(--t-fast);}
+.ns-cont:hover{border-color:var(--hair);}
+.ns-cont .q{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.ns-corner{position:absolute;bottom:var(--s8);border-left:1px solid var(--hair);padding-left:var(--s3);max-width:300px;}
+.ns-corner.l{left:var(--s8);}.ns-corner.r{right:var(--s8);}
+.ns-ch{font-size:var(--fs-cap);color:var(--ink2);margin-bottom:6px;}
+.ns-cl{font-family:var(--mono);font-size:var(--fs-micro);line-height:1.6;color:var(--ink3);}
+@media(max-height:760px){.ns-dial .t-w{display:none;}}
+
+/* Desk: what moved in the analyst's own cases, answer first. */
+.ns-desk{max-width:1312px;margin:0 auto;padding:calc(var(--gap) + var(--tool-h) + 36px) 32px 48px;}
+.dk-h{max-width:940px;font-size:30px;line-height:1.22;font-weight:500;letter-spacing:-.022em;text-wrap:balance;}
+.dk-facts{display:flex;flex-wrap:wrap;margin:22px 0 26px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.dk-fact{padding:12px 28px 12px 0;margin-right:28px;border-right:1px solid var(--line);min-width:0;}
+.dk-fact:last-child{border-right:0;margin-right:0;}
+.dk-fv{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:18px;}
+.dk-fl{font-size:var(--fs-cap);color:var(--ink3);margin-top:2px;}
+.dk-grid{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-top:32px;}
+.dk-cases{flex:999 1 640px;min-width:0;overflow-x:auto;}
+.dk-side{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:16px;}
+.dk-sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px;}
+.dk-sh h2{font-size:15px;font-weight:500;}
+.dk-row{display:grid;grid-template-columns:minmax(180px,2.6fr) minmax(110px,1.3fr) minmax(110px,1.3fr) minmax(90px,1fr) 70px 76px;
+  gap:12px;align-items:center;width:100%;min-width:680px;min-height:44px;padding:0 6px;border-bottom:1px solid var(--line2);
+  font-size:var(--fs-sm);color:var(--ink2);text-align:left;border-radius:0;}
+button.dk-row:hover{background:var(--on-glass);}
+.dk-row.hd{min-height:32px;color:var(--ink3);font-size:var(--fs-cap);}
+.dk-row .q{color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dk-row .m{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--fs-cap);}
+.dk-row .r{text-align:right;color:var(--ink3);}
+.dk-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:16px;}
+.dk-wl{padding:10px 0;border-top:1px solid var(--line2);}
+.dk-wl .t{display:flex;justify-content:space-between;gap:12px;font-size:var(--fs-sm);}
+.dk-wl .a{font-size:var(--fs-cap);color:var(--ink2);margin-top:4px;line-height:1.5;}
+.dk-btn{margin-top:6px;width:100%;height:36px;border-radius:var(--r-sm);border:1px solid var(--hair);color:var(--ink);font-size:var(--fs-sm);font-weight:500;}
+.dk-btn:hover{background:var(--on-glass);}
+.dk-src{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:var(--fs-cap);line-height:2;color:var(--ink2);}
+.dk-src span:last-child{text-align:right;}
+.dk-down{font-family:var(--mono);font-size:var(--fs-micro);color:var(--ink3);line-height:1.5;margin:-2px 0 6px;}
+.dk-empty{font-size:var(--fs-sm);color:var(--ink3);padding:14px 0;}
+
+/* Stage: the last case's graph, dimmed, behind the tools. */
+.ns-stage{position:relative;height:100%;}
+.sg-card{position:absolute;top:calc(var(--gap) + var(--tool-h) + 8px);left:var(--gap);right:calc(var(--gap) * 2 + var(--insp-w));
+  border-radius:var(--r-shell);padding:18px 20px;display:flex;align-items:flex-end;gap:16px 24px;flex-wrap:wrap;}
+.sg-card>*{position:relative;z-index:1;}
+.sg-txt{flex:1 1 280px;min-width:0;}
+.sg-txt h1{font-size:24px;line-height:1.2;font-weight:500;letter-spacing:-.022em;text-wrap:balance;}
+.sg-card .ns-form{flex:1 1 440px;background:var(--on-glass);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;}
+.sg-insp{position:absolute;top:calc(var(--gap) + var(--tool-h) + 8px);right:var(--gap);width:var(--insp-w);max-height:calc(100% - var(--tool-h) - 3 * var(--gap) - 8px);
+  overflow-y:auto;border-radius:var(--r-shell);padding:20px;}
+.sg-insp>*{position:relative;z-index:1;}
+.sg-k{font-size:var(--fs-cap);color:var(--ink3);margin-bottom:8px;}
+.sg-q{font-size:17px;font-weight:500;letter-spacing:-.012em;line-height:1.3;margin-bottom:8px;overflow-wrap:anywhere;}
+.sg-facts{font-size:var(--fs-sm);line-height:1.55;color:var(--ink2);display:flex;flex-direction:column;gap:6px;padding:12px 0;margin-top:12px;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.sg-acc{color:var(--accent2);}
+.sg-btns{display:flex;gap:8px;margin-top:14px;}
+.sg-btns button{flex:1;height:36px;border-radius:var(--r-sm);font-size:var(--fs-sm);font-weight:500;}
+.sg-btns .p{background:var(--ink);color:var(--bg);}
+.sg-btns .s{border:1px solid var(--hair);color:var(--ink);}
+.sg-other{display:flex;justify-content:space-between;gap:12px;width:100%;padding:7px 0;border-bottom:1px solid var(--line2);font-size:var(--fs-sm);text-align:left;color:var(--ink);}
+.sg-other span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.sg-foot{position:absolute;left:var(--gap);bottom:var(--gap);border-radius:10px;padding:9px 14px;font-family:var(--mono);font-size:var(--fs-micro);
+  color:var(--ink2);max-width:min(720px,calc(100% - var(--insp-w) - 4 * var(--gap)));}
+.sg-foot>*{position:relative;z-index:1;}
+.sg-none{position:absolute;left:var(--gap);right:calc(var(--gap) * 2 + var(--insp-w));top:50%;text-align:center;font-size:var(--fs-sm);color:var(--ink3);}
+
+/* Plan: the run, laid out before it starts. */
+.ns-plan{max-width:1376px;margin:0 auto;padding:calc(var(--gap) + var(--tool-h) + 28px) 32px 40px;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;}
+.pl-l{flex:1 1 380px;max-width:460px;min-width:0;padding-top:28px;}
+.pl-l h1{font-size:32px;line-height:1.15;font-weight:500;letter-spacing:-.025em;text-wrap:balance;margin-bottom:var(--s3);}
+.pl-l>p{font-size:var(--fs-body);line-height:1.6;color:var(--ink2);margin-bottom:var(--s6);text-wrap:pretty;}
+.pl-rec{margin-top:44px;}
+.pl-rec button{display:flex;justify-content:space-between;gap:12px;width:100%;padding:9px 0;border-bottom:1px solid var(--line2);font-size:var(--fs-sm);text-align:left;}
+.pl-rec button span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.pl-r{flex:999 1 560px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-shell);padding:24px 28px 0;overflow:hidden;}
+.pl-st{display:grid;grid-template-columns:44px minmax(0,1fr);position:relative;padding-bottom:18px;}
+.pl-st::before{content:"";position:absolute;left:8px;top:22px;bottom:0;width:1px;background:var(--line);}
+.pl-st.last::before{display:none;}
+.pl-n{font-family:var(--mono);font-size:var(--fs-cap);color:var(--ink);}
+.pl-t{font-size:14px;font-weight:500;margin-bottom:6px;}
+.pl-t .ns-mono{font-size:var(--fs-cap);font-weight:400;color:var(--ink3);}
+.pl-x{font-size:var(--fs-sm);line-height:1.55;color:var(--ink2);}
+.pl-lang{display:grid;grid-template-columns:32px minmax(0,1fr);row-gap:4px;font-family:var(--mono);font-size:var(--fs-sm);color:var(--ink2);}
+.pl-lang .k{color:var(--ink3);}
+.pl-note{font-size:var(--fs-cap);color:var(--ink3);margin-top:8px;line-height:1.5;}
+.pl-fams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+.pl-fam{padding:10px 12px;border-radius:var(--r-sm);background:var(--surface2);min-width:0;}
+.pl-fam .s{font-family:var(--mono);font-size:var(--fs-micro);color:var(--ink3);margin-top:2px;}
+.pl-bands{display:grid;grid-template-columns:18fr 17fr 20fr 20fr 25fr;gap:2px;}
+.pl-bands i{display:block;height:6px;background:var(--tw);}
+.pl-bands i:first-child{border-radius:3px 0 0 3px;}.pl-bands i:last-child{border-radius:0 3px 3px 0;}
+.pl-bl{display:grid;grid-template-columns:18fr 17fr 20fr 20fr 25fr;gap:2px;font-family:var(--mono);font-size:var(--fs-micro);color:var(--ink3);margin-top:6px;}
+.pl-cap{margin:0 -28px;padding:14px 28px 16px;border-top:1px solid var(--line);font-size:var(--fs-cap);line-height:1.55;color:var(--ink3);
+  background:repeating-linear-gradient(135deg,var(--line2) 0 6px,transparent 6px 12px);}
+.pl-cap b{font-weight:400;color:var(--ink2);}
+@media(max-width:700px){.pl-fams{grid-template-columns:repeat(2,minmax(0,1fr));}}
+/* Under 900px the shell is a column (toolbar, then content), so the page joins
+   the flow instead of sitting under a fixed toolbar. */
+@media(max-width:900px){
+  .start{position:relative;inset:auto;order:1;overflow:visible;}
+  .shell.on-start:not([data-start="stage"]) .stage{display:none;}
+  .shell.on-start[data-start="stage"] .start{pointer-events:auto;}
+  .ns-ring{height:auto;min-height:0;padding:24px 4px 8px;}
+  .ns-dial{display:none;}
+  .ns-rc{position:static;transform:none;width:100%;}
+  .ns-corner{position:static;margin-top:var(--s6);max-width:none;}
+  .ns-cont .ns-mono{display:none;}
+  .ns-desk,.ns-plan{padding:16px 4px 24px;}
+  .dk-h{font-size:24px;}
+  .pl-l{padding-top:0;}
+  .ns-stage{height:auto;display:flex;flex-direction:column;gap:12px;}
+  .sg-card,.sg-insp,.sg-foot,.sg-none{position:static;width:auto;max-width:none;max-height:none;}
+  .sg-none{padding:24px 0;}
+}
+
+/* Settings: the gear in the toolbar. New case page and theme. */
+.setpop{position:absolute;z-index:60;top:calc(var(--gap) + var(--tool-h) + 8px);right:var(--gap);width:min(420px,calc(100vw - 2 * var(--gap)));
+  max-height:calc(100vh - var(--tool-h) - 3 * var(--gap) - 8px);overflow-y:auto;border-radius:var(--r-shell);padding:18px;display:none;}
+.setpop.show{display:block;}
+.setpop>*{position:relative;z-index:1;}
+.sp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.sp-head h2{font-size:15px;font-weight:500;}
+.sp-x{width:28px;height:28px;border-radius:var(--r-sm);display:grid;place-items:center;color:var(--ink2);}
+.sp-x:hover{background:var(--on-glass);color:var(--ink);}
+.sp-sec{border:0;padding:0;margin:0;}
+.sp-sec+.sp-sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);}
+.sp-sec legend{float:left;width:100%;font-size:var(--fs-sm);font-weight:500;color:var(--ink);margin-bottom:2px;padding:0;}
+.sp-sec legend+*{clear:both;}
+.sp-sub{font-size:var(--fs-cap);color:var(--ink3);margin-bottom:10px;}
+.sp-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.sp-page{position:relative;display:block;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--on-glass);cursor:pointer;
   transition:border-color var(--t-fast),background-color var(--t-fast);}
-.hero-mode:hover{border-color:var(--hair);background:var(--on-glass-hover);}
-.hero-mode.on{border-color:var(--hair);background:var(--on-glass-hover);box-shadow:inset 0 1px 0 var(--glass-rim-top);}
-.hero-mode-title{font-size:var(--fs-sm);font-weight:500;color:var(--ink);margin-bottom:2px;}
-.hero-mode-desc{font-size:var(--fs-cap);color:var(--ink3);}
-.hero-chips{display:flex;flex-wrap:wrap;gap:var(--s2);}
-.hero-chip{font-size:var(--fs-sm);color:var(--ink2);background:transparent;border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 12px;cursor:pointer;
-  transition:color var(--t-fast),border-color var(--t-fast),background-color var(--t-fast);}
-.hero-chip:hover{color:var(--ink);border-color:var(--hair);background:var(--on-glass);}
-@media(max-width:700px){.hero-modes{grid-template-columns:1fr;}}
+.sp-page:hover{border-color:var(--hair);}
+.sp-page.on{border-color:var(--accent);background:var(--accent-tint);box-shadow:inset 0 0 0 .5px var(--accent);}
+.sp-page:focus-within{outline:2px solid var(--accent2);outline-offset:2px;}
+.sp-page input{position:absolute;opacity:0;width:1px;height:1px;}
+.sp-th{display:block;width:100%;height:60px;border-radius:6px;background:var(--bg2);}
+.sp-th .a{fill:var(--ink3);}.sp-th .b{fill:var(--surface3);}.sp-th .c{fill:var(--accent);}.sp-th .s{stroke:var(--ink3);fill:none;}
+.sp-th .w{fill:var(--surface);stroke:var(--line);}
+.sp-pn{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:8px;font-size:var(--fs-sm);font-weight:500;}
+.sp-tag{font-family:var(--mono);font-size:var(--fs-micro);font-weight:400;color:var(--ink3);white-space:nowrap;}
+.sp-page.on .sp-tag{color:var(--accent2);}
+.sp-pd{font-size:var(--fs-cap);color:var(--ink3);margin-top:2px;line-height:1.4;}
+.sp-scope{display:flex;flex-direction:column;gap:2px;margin-top:10px;}
+.sp-opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:var(--r-sm);cursor:pointer;}
+.sp-opt:hover{background:var(--on-glass);}
+.sp-opt input{margin-top:3px;accent-color:var(--accent);flex:none;}
+.sp-opt b{display:block;font-weight:400;font-size:var(--fs-sm);color:var(--ink);}
+.sp-opt span span{display:block;font-size:var(--fs-cap);color:var(--ink3);margin-top:1px;}
+.sp-reset{margin-top:8px;font-size:var(--fs-cap);color:var(--ink2);padding:4px 10px;border-radius:var(--r-xs);}
+.sp-reset:hover{color:var(--ink);background:var(--on-glass);}
+.sp-seg{display:flex;gap:2px;padding:3px;border-radius:var(--r);background:var(--on-glass);width:max-content;}
+.sp-seg label{position:relative;display:flex;align-items:center;gap:6px;height:30px;padding:0 14px;border-radius:7px;font-size:var(--fs-sm);color:var(--ink2);cursor:pointer;}
+.sp-seg label.on{background:var(--on-glass-hover);color:var(--ink);box-shadow:inset 0 1px 0 var(--glass-rim-top);}
+.sp-seg label:focus-within{outline:2px solid var(--accent2);outline-offset:1px;}
+.sp-seg input{position:absolute;opacity:0;width:1px;height:1px;}
+.sp-foot{margin-top:14px;font-family:var(--mono);font-size:var(--fs-micro);color:var(--ink3);line-height:1.5;}
 
 /* ── Report ── */
 .report-query{font-size:var(--fs-body);color:var(--ink2);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card) var(--r-card) var(--r-card) var(--r-xs);padding:var(--s3) var(--s4);margin-bottom:var(--s5);max-width:90%;}
@@ -2716,7 +2910,7 @@ text.tlx{fill:var(--ink3);font-size:11px;font-family:var(--mono);text-anchor:mid
         <span class="watch-badge hidden" id="watchBadge" aria-hidden="true">0</span>
       </button>
       <button type="button" class="top-act" data-act="transparency" id="transBtn" title="Reduce transparency" aria-label="Reduce transparency" aria-pressed="false"><i class="ti ti-droplet-half-2" aria-hidden="true"></i></button>
-      <button type="button" class="top-act" data-act="theme" id="themeBtn" title="Toggle theme" aria-label="Toggle light or dark theme"><i class="ti ti-sun" aria-hidden="true"></i></button>
+      <button type="button" class="top-act" data-act="settings" id="settingsBtn" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="setPop"><i class="ti ti-settings" aria-hidden="true"></i></button>
     </div>
   </header>
 
@@ -2730,6 +2924,34 @@ text.tlx{fill:var(--ink3);font-size:11px;font-family:var(--mono);text-anchor:mid
       <span class="rail-ft-label">Stored in this browser</span>
     </div>
   </nav>
+
+  <!-- SETTINGS — the gear, top right -->
+  <section class="setpop glass glass--deep" id="setPop" role="dialog" aria-label="Settings" aria-hidden="true">
+    <div class="sp-head"><h2>Settings</h2>
+      <button type="button" class="sp-x" data-act="setclose" aria-label="Close settings"><i class="ti ti-x" aria-hidden="true"></i></button></div>
+    <fieldset class="sp-sec" id="spPage">
+      <legend>New case page</legend>
+      <div class="sp-sub">What XTag shows before a case exists.</div>
+      <div class="sp-pages" id="spPages"></div>
+      <div class="sp-scope" role="radiogroup" aria-label="Keep the choice">
+        <label class="sp-opt"><input type="radio" name="spScope" value="session"/><span><b>For this session</b><span>Until you close this tab. Your default comes back after.</span></span></label>
+        <label class="sp-opt"><input type="radio" name="spScope" value="default"/><span><b>Make it my default</b><span>Every new case opens on it until you change it.</span></span></label>
+      </div>
+      <button type="button" class="sp-reset" id="spReset" data-act="ncreset" hidden>Reset to Ring</button>
+    </fieldset>
+    <fieldset class="sp-sec">
+      <legend>Theme</legend>
+      <div class="sp-sub">Night is the default.</div>
+      <div class="sp-seg" id="spTheme">
+        <label><input type="radio" name="spTheme" value="dark"/><i class="ti ti-moon" aria-hidden="true"></i>Night</label>
+        <label><input type="radio" name="spTheme" value="light"/><i class="ti ti-sun" aria-hidden="true"></i>Day</label>
+      </div>
+    </fieldset>
+    <div class="sp-foot">Saved in this browser.</div>
+  </section>
+
+  <!-- NEW CASE PAGE — drawn by renderStart() -->
+  <section class="start" id="start" aria-label="New case"></section>
 
   <!-- FINDING STRIP -->
   <section class="strip glass" id="strip" aria-label="The finding" aria-live="polite"></section>
@@ -2749,30 +2971,6 @@ text.tlx{fill:var(--ink3);font-size:11px;font-family:var(--mono);text-anchor:mid
       <!-- LEFT: REPORT PANEL -->
       <div class="report-panel" id="reportPanel">
         <div class="rp-scroll" id="rpScroll">
-          <!-- HERO -->
-          <div id="hero">
-            <div class="hero">
-              <div class="hero-sub">New case</div>
-              <div class="hero-mark">Give XTag the narrative, not just a query</div>
-              <div class="hero-desc">Hand it a tag, a claim, or a story that's moving. XTag collects across social media,
-                news, state media, Telegram, academic sources and podcasts — measures who is pushing and how — and shows its work.</div>
-              <div class="hero-modes">
-                <button type="button" class="hero-mode on" data-act="mode" data-v="narrative" aria-pressed="true">
-                  <div class="hero-mode-title">Narrative Analysis</div>
-                  <div class="hero-mode-desc">Cluster, frame and track stories</div>
-                </button>
-                <button type="button" class="hero-mode" data-act="mode" data-v="entities" aria-pressed="false">
-                  <div class="hero-mode-title">Entity Intelligence</div>
-                  <div class="hero-mode-desc">Map actors, groups, locations</div>
-                </button>
-                <button type="button" class="hero-mode" data-act="mode" data-v="timeline" aria-pressed="false">
-                  <div class="hero-mode-title">Timeline & Velocity</div>
-                  <div class="hero-mode-desc">Track narrative lifecycle</div>
-                </button>
-              </div>
-              <div class="hero-chips" id="sugg"></div>
-            </div>
-          </div>
           <!-- REPORT (hidden until search) -->
           <div id="report" class="hidden" role="region" aria-live="polite" aria-label="Analysis report"></div>
         </div>
@@ -2951,9 +3149,9 @@ function toggleTheme(){
   updateThemeIcon();
 }
 function updateThemeIcon(){
-  var btn=$('themeBtn');if(!btn)return;
-  btn.innerHTML='<i class="ti ti-'+(theme==='dark'?'sun':'moon')+'" aria-hidden="true"></i>';
-  btn.setAttribute('aria-label',theme==='dark'?'Switch to light theme':'Switch to dark theme');
+  /* Theme lives in Settings (the gear) since Dec 2026: keep its control in step. */
+  document.querySelectorAll('#spTheme label').forEach(function(l){
+    var i=l.querySelector('input');if(!i)return;var on=i.value===theme;i.checked=on;l.classList.toggle('on',on);});
 }
 updateThemeIcon();
 
@@ -3220,6 +3418,7 @@ function delHist(i){
   var h=loadHist();
   if(h[i]&&h[i].id)caseDrop(h[i].id);
   h.splice(i,1);saveHist(h);renderRailHist();
+  refreshStart();
 }
 
 /* Restore a captured case exactly as it was, with no network call. The banner
@@ -3237,7 +3436,7 @@ function openCase(entry){
     }
     currentCase=entry.id; lastQ=entry.q; lastData=data;
     $('q').value=entry.q;
-    $('hero').classList.add('hidden');
+    setStart(false);
     $('split').classList.remove('landing');
     $('report').classList.remove('hidden');
     $('gridToolbar').style.display='flex';
@@ -3529,7 +3728,7 @@ function doSearch(){
   filterState={platforms:new Set(['all']),srcTypes:new Set(['all']),dateRange:'all',rel:'all'};
   pendingFilter={platforms:new Set(['all']),srcTypes:new Set(['all']),dateRange:'all',rel:'all'};
   updateToolbarState();
-  $('hero').classList.add('hidden');
+  setStart(false);
   $('split').classList.remove('landing');
   $('report').classList.remove('hidden');
   $('report').innerHTML='<div class="skel w90"></div><div class="skel w75"></div><div class="skel w60"></div><div class="skel w45"></div>';
@@ -3651,10 +3850,10 @@ function newSearch(){
   var split=$('split');if(split)split.classList.remove('show-grid');
   var gtb=$('gridToggleBtn');
   if(gtb){gtb.classList.remove('on');gtb.innerHTML='<i class="ti ti-layout-grid"></i>';gtb.title='Results, Filter & Sort';}
-  // Restore the landing state: hero back, report cleared, grid emptied.
-  var hero=$('hero');if(hero)hero.classList.remove('hidden');
+  // Restore the landing state: the new case page back, report cleared, grid emptied.
   var sp2=$('split');if(sp2)sp2.classList.add('landing');
   stageRender(null);setView('report');
+  setStart(true);
   var rep=$('report');if(rep){rep.innerHTML='';rep.classList.add('hidden');}
   var grid=$('mediaGrid');if(grid){grid.innerHTML='';grid.classList.add('hidden');}
   var empty=$('gridEmpty');if(empty)empty.classList.add('hidden');
@@ -3663,7 +3862,7 @@ function newSearch(){
   var gq=$('gtQuery');if(gq)gq.textContent='';
   document.querySelectorAll('.rh-item').forEach(function(e){e.classList.remove('on');});
   updateToolbarState();
-  $('q').focus();
+  var nq=$('ncQ');if(nq)nq.focus();
 }
 
 /* ── REPORT ── */
@@ -7897,25 +8096,532 @@ function filterByNarrative(idx){
   var g=$('mediaGrid');if(g)g.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
-/* ── SUGGESTIONS ── */
-var SUGS=['Hezbollah','disinformation','#AI','Iran IRGC','information operations','Gaza ceasefire','election interference','NATO'];
-$('sugg').innerHTML=SUGS.map(function(s){
-  return'<button type="button" class="hero-chip" data-act="go" data-v="'+esc(s)+'">'+esc(s)+'</button>';
-}).join('');
+/* ═══ NEW CASE PAGE ═══════════════════════════════════════════════════════════
+   What the console shows before a case exists (Dec 2026). Four layouts read the
+   same real data — /api/status for the sources, the saved-case index for the
+   analyst's own work, the watchlists for what is being watched — and none of it
+   is sample data: when a fact is not available the page says so.
 
-/* ── HERO MODE CLICK ── */
-document.querySelectorAll('.hero-mode').forEach(function(el){
-  el.addEventListener('click',function(){
-    document.querySelectorAll('.hero-mode').forEach(function(e){e.classList.remove('on');});
-    el.classList.add('on');
-    // Also sync top mode tabs
-    var mode=el.dataset.mode;
-    document.querySelectorAll('.mode-tab').forEach(function(t){
-      t.classList.toggle('on',t.dataset.mode===mode);
-    });
-    activeMode=mode;
+     Ring   every source XTag collects from, one tick each, around one search
+     Desk   what moved in your cases since each one last ran
+     Stage  your last case's graph, dimmed, behind the tools
+     Plan   the run laid out before it starts, as you type
+
+   The analyst picks one in Settings, either for this tab only (sessionStorage)
+   or as the default for this browser (localStorage). Ring is the standard. */
+var NC_KEY='xtag-newcase-page',NC_PAGES=['ring','desk','stage','plan'];
+var NC_NAMES={ring:'Ring',desk:'Desk',stage:'Stage',plan:'Plan'};
+function ncValid(v){return NC_PAGES.indexOf(v)>=0;}
+function ncDefault(){var v=null;try{v=localStorage.getItem(NC_KEY);}catch(e){}return ncValid(v)?v:'ring';}
+function ncSession(){var v=null;try{v=sessionStorage.getItem(NC_KEY);}catch(e){}return ncValid(v)?v:null;}
+function ncPage(){return ncSession()||ncDefault();}
+/* scope 'session' = this tab, until it closes; 'default' = this browser, until
+   changed. A session choice equal to the default is no override at all. */
+function ncSet(page,scope){
+  if(!ncValid(page))return;
+  try{
+    if(scope==='session'){
+      if(page===ncDefault())sessionStorage.removeItem(NC_KEY);else sessionStorage.setItem(NC_KEY,page);
+    }else{
+      if(page==='ring')localStorage.removeItem(NC_KEY);else localStorage.setItem(NC_KEY,page);
+      sessionStorage.removeItem(NC_KEY);
+    }
+  }catch(e){}
+}
+function ncReset(){try{localStorage.removeItem(NC_KEY);sessionStorage.removeItem(NC_KEY);}catch(e){}}
+
+/* ── source status ── */
+var ncStatus=null,ncStatusAt=0,ncStatusFailed=false;
+function ncLoadStatus(){
+  if(ncStatus&&Date.now()-ncStatusAt<300000)return Promise.resolve(ncStatus);
+  if(typeof fetch!=='function')return Promise.resolve(null);
+  return fetch('/api/status').then(function(r){return r.ok?r.json():null;}).then(function(j){
+    if(j&&j.platforms){ncStatus=j;ncStatusAt=Date.now();ncStatusFailed=false;}else ncStatusFailed=true;
+    return ncStatus;
+  }).catch(function(){ncStatusFailed=true;return ncStatus;});
+}
+var NC_SOCIAL=[['x','X'],['reddit','Reddit'],['tiktok','TikTok'],['youtube','YouTube'],['bluesky','Bluesky'],
+               ['mastodon','Mastodon'],['hackernews','Hacker News'],['instagram','Instagram']];
+var NC_NEWS=[['gnews','Google News'],['google','Google web'],['gdelt','GDELT']];
+var NC_STATE_WORD={off:'off',paused:'paused',nologin:'not signed in'};
+/* The families on the ring and in the Plan, built from /api/status alone. */
+function ncFamilies(s){
+  if(!s||!s.platforms)return null;
+  var P=s.platforms;
+  function st(k){return P[k]||'off';}
+  function many(n,state,label){var a=[];for(var i=0;i<n;i++)a.push({n:label,s:state});return a;}
+  var tg=+s.telegram_channels||0,sm=+s.state_media_feeds||0;
+  var soc=NC_SOCIAL.map(function(p){return{n:p[1],s:st(p[0])};});
+  var news=NC_NEWS.map(function(p){return{n:p[1],s:st(p[0])};});
+  function live(a){return a.filter(function(t){return t.s==='live';}).length;}
+  return [
+    {k:'telegram',name:'Telegram',sub:st('telegram')==='live'?tg+' public channel'+(tg===1?'':'s'):'no channels set',ticks:many(Math.max(tg,1),st('telegram'),'Telegram')},
+    {k:'state_media',name:'State media',sub:sm+' feed'+(sm===1?'':'s'),ticks:many(Math.max(sm,1),st('state_media'),'State media')},
+    {k:'podcasts',name:'Podcasts',sub:'open search',ticks:[{n:'Podcasts',s:st('podcasts')}]},
+    {k:'social',name:'Social',sub:live(soc)+' of '+soc.length+' live',ticks:soc},
+    {k:'news',name:'News',sub:live(news)===news.length?'Google News, web, GDELT':live(news)+' of '+news.length+' live',ticks:news},
+    {k:'academic',name:'Academic',sub:'OpenAlex, arXiv',ticks:[{n:'OpenAlex',s:st('academic')},{n:'arXiv',s:st('academic')}]}
+  ];
+}
+function ncDownText(down,max){
+  if(!down.length)return'Nothing switched off';
+  return down.slice(0,max).join(' · ')+(down.length>max?' · '+(down.length-max)+' more':'');
+}
+function ncRingNote(fams,cnt){
+  return(fams?cnt.live+' sources live · ':'')+'expanded into Arabic, Farsi, Hebrew · '+ncWinWords();
+}
+function ncCount(fams){
+  var t=0,l=0,down=[];
+  (fams||[]).forEach(function(f){f.ticks.forEach(function(x){t++;if(x.s==='live')l++;});});
+  (fams||[]).forEach(function(f){
+    var seen={};f.ticks.forEach(function(x){if(x.s!=='live'&&!seen[x.n]){seen[x.n]=1;down.push(x.n+' '+(NC_STATE_WORD[x.s]||x.s));}});
   });
+  return{total:t,live:l,down:down};
+}
+function ncWinDays(){var w=$('win');var n=parseInt(w&&w.value,10);return n>0?n:7;}
+function ncWinWords(){var n=ncWinDays();return n===1?'last 24 h':'last '+n+' days';}
+
+/* ── saved cases ── */
+function ncBand(x){
+  if(x.state==='partial')return'<span class="ns-band tw-unknown">evidence only</span>';
+  if(x.state==='running')return'<span class="ns-band tw-unknown">running</span>';
+  if(x.state==='failed')return'<span class="ns-band tw-unknown">failed</span>';
+  var sc=(typeof x.score==='number'&&isFinite(x.score))?' '+Math.round(x.score):'';
+  return'<span class="ns-band '+bandClass(x.band)+'"><i class="ns-dot"></i>'+esc(x.band||'unscored')+sc+'</span>';
+}
+/* What changed since the previous finished run of the same query. Only
+   addHist's snapshot is compared; a case run once has nothing to compare. */
+function ncDelta(x){
+  if(x.state!=='done')return{t:x.state==='partial'?'not assessed':x.state,moved:false,d:0,dd:0};
+  var p=x.prev;if(!p)return{t:'first run',moved:false,d:0,dd:0};
+  var d=(typeof x.score==='number'&&typeof p.score==='number')?Math.round(x.score)-Math.round(p.score):0;
+  var bandMoved=!!(p.band&&x.band&&p.band!==x.band);
+  var parts=[];
+  if(d)parts.push((d>0?'↑ ':'↓ ')+Math.abs(d));
+  if(bandMoved)parts.push('from '+p.band);
+  return{t:parts.length?parts.join(' '):'no change',moved:!!(d||bandMoved),d:d,dd:(x.docs||0)-(p.docs||0),bandMoved:bandMoved};
+}
+function ncLastCase(){
+  var h=loadHist();
+  for(var i=0;i<h.length;i++)if(h[i].state==='done'||h[i].state==='partial')return{e:h[i],i:i};
+  return null;
+}
+function ncShort(q){q=String(q||'');return q.length>42?q.slice(0,40)+'…':q;}
+
+/* ── shared pieces ── */
+function ncForm(id,ph){
+  var w=$('win'),opts='';
+  if(w)Array.prototype.forEach.call(w.options,function(o){
+    opts+='<option value="'+esc(o.value)+'"'+(o.value===w.value?' selected':'')+'>'+esc(o.textContent)+'</option>';});
+  return'<form class="ns-form" role="search" data-nc-form>'+
+    '<i class="ti ti-search" aria-hidden="true"></i>'+
+    '<label class="sr-only" for="'+id+'">Narrative to analyse</label>'+
+    '<input id="'+id+'" type="text" autocomplete="off" spellcheck="false" placeholder="'+esc(ph)+'" data-nc-q/>'+
+    '<label class="sr-only" for="'+id+'W">Time window</label>'+
+    '<select id="'+id+'W" class="ns-win" data-nc-win title="Time window: every source and every timing figure uses it">'+opts+'</select>'+
+    '<button type="submit" class="ns-go">Analyse</button></form>';
+}
+
+/* ── Ring ── */
+function ncDial(fams){
+  var cx=600,cy=450,R=330,h=[];
+  h.push('<circle class="r-h" cx="'+cx+'" cy="'+cy+'" r="'+R+'"/>');
+  if(fams){
+    var total=0;fams.forEach(function(f){total+=f.ticks.length;});
+    var G=fams.length,step=Math.min(6,(360-14*G)/Math.max(1,total)),gap=(360-step*total)/G,a=-60;
+    fams.forEach(function(f){
+      var a0=a;
+      f.ticks.forEach(function(t){
+        var r=(a-90)*Math.PI/180,c=Math.cos(r),s=Math.sin(r);
+        h.push('<line class="'+(t.s==='live'?'t-live':'t-off')+'" x1="'+(cx+R*c).toFixed(1)+'" y1="'+(cy+R*s).toFixed(1)+
+               '" x2="'+(cx+(R+16)*c).toFixed(1)+'" y2="'+(cy+(R+16)*s).toFixed(1)+'"><title>'+esc(t.n)+(t.s==='live'?'':' · '+esc(NC_STATE_WORD[t.s]||t.s))+'</title></line>');
+        a+=step;
+      });
+      var a1=a-step,mid=(a0+a1)/2;
+      if(Math.sin((mid-90)*Math.PI/180)>0.9)mid=a1+2;           // no label under the bottom of the ring
+      var r=(mid-90)*Math.PI/180,c=Math.cos(r),s=Math.sin(r);
+      var lx=cx+(R+30)*c,ly=cy+(R+30)*s,anc=c>0.2?'start':(c<-0.2?'end':'middle');
+      ly+=s<-0.5?-14:(s>0.5?10:-4);
+      h.push('<text class="d-l" x="'+lx.toFixed(0)+'" y="'+ly.toFixed(0)+'" text-anchor="'+anc+'">'+esc(f.name)+'</text>');
+      h.push('<text class="d-s" x="'+lx.toFixed(0)+'" y="'+(ly+15).toFixed(0)+'" text-anchor="'+anc+'">'+esc(f.sub)+'</text>');
+      a+=gap;
+    });
+  }
+  // The time window as an instrument setting: 90 days, the chosen span lit.
+  var n=ncWinDays();
+  for(var d=0;d<90;d++){
+    var r=(d*4-90+2)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),on=d>=90-n;
+    h.push('<line class="t-w'+(on?' on':'')+'" x1="'+(cx+294*c).toFixed(1)+'" y1="'+(cy+294*s).toFixed(1)+'" x2="'+(cx+300*c).toFixed(1)+'" y2="'+(cy+300*s).toFixed(1)+'"/>');
+  }
+  h.push('<text class="d-s" x="'+cx+'" y="'+(cy-300+28)+'" text-anchor="middle">Window · '+esc(ncWinWords())+'</text>');
+  return h.join('');
+}
+function ncRing(){
+  var fams=ncFamilies(ncStatus),cnt=ncCount(fams),last=ncLastCase(),wl=loadWL();
+  var h='<div class="ns-ring">';
+  h+='<svg class="ns-dial" id="ncDial" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+ncDial(fams)+'</svg>';
+  h+='<div class="ns-rc"><div class="ns-mark" aria-hidden="true">X</div>'+
+     '<h1>What is being pushed, and by whom?</h1>'+
+     '<p>Name a claim, a tag, an actor or a story. XTag collects it from every source on the ring and shows its work.</p>'+
+     ncForm('ncQ','A claim, a tag, an actor or a story')+
+     '<div class="ns-rnote" id="ncRingNote">'+esc(ncRingNote(fams,cnt))+'</div>';
+  if(last)h+='<button type="button" class="ns-cont" data-act="hist" data-i="'+last.i+'"><span class="ns-unk">Continue</span>'+
+     '<span class="q">'+esc(last.e.q)+'</span>'+ncBand(last.e)+'<span class="ns-mono ns-unk" style="font-size:11px">'+esc(relTime(last.e.ts))+'</span></button>';
+  h+='</div>';
+  h+='<aside class="ns-corner l" aria-label="Collection"><div class="ns-ch">Collection</div><div class="ns-cl">';
+  if(fams){h+=cnt.live+' of '+cnt.total+' sources live<br/>'+esc(ncDownText(cnt.down,3))+'<br/>Telegram: public channels only';}
+  else h+=ncStatusFailed?'Source status unavailable':'Reading source status…';
+  h+='</div></aside>';
+  var alerts=0,lastChk=null,lastAl=null;
+  wl.forEach(function(w){alerts+=(w.last_alerts||[]).length;
+    if(w.last_checked&&(!lastChk||parseTs(w.last_checked)>parseTs(lastChk)))lastChk=w.last_checked;
+    if((w.last_alerts||[]).length&&!lastAl)lastAl=w;});
+  h+='<aside class="ns-corner r" aria-label="Monitoring"><div class="ns-ch">Watchlists</div><div class="ns-cl">';
+  if(!wl.length)h+='None yet<br/>Add one from the bell';
+  else{
+    h+=wl.length+' watchlist'+(wl.length===1?'':'s')+(lastChk?', checked '+esc(ago(lastChk))+' ago':', never checked')+'<br/>';
+    h+=alerts?alerts+' alert'+(alerts===1?'':'s')+(lastAl?' · '+esc(ncShort(lastAl.query)):''):'No alerts';
+  }
+  h+='</div></aside></div>';
+  return h;
+}
+
+/* ── Desk ── */
+function ncDeskHead(h){
+  if(!h.length)return{h:'No cases yet. Start one below.',facts:[]};
+  var done=h.filter(function(x){return x.state==='done';});
+  var cmp=done.filter(function(x){return x.prev;});
+  if(!cmp.length)return{h:h.length+' case'+(h.length===1?'':'s')+' saved. None has run twice yet, so there is nothing to compare.',facts:[]};
+  var moved=cmp.map(function(x){return{x:x,d:ncDelta(x)};}).filter(function(m){return m.d.moved;});
+  moved.sort(function(a,b){return(b.d.bandMoved?1:0)-(a.d.bandMoved?1:0)||Math.abs(b.d.d)-Math.abs(a.d.d);});
+  var w=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'];
+  function nw(n,cap){var s=n<w.length?w[n]:String(n);return cap?s:s.toLowerCase();}
+  var head;
+  if(!moved.length)head='None of the '+nw(cmp.length)+' cases you have run twice moved since its previous run.';
+  else{
+    var top=moved[0],tx=top.x,td=top.d;
+    head=nw(moved.length,true)+' of your '+nw(h.length)+' case'+(h.length===1?'':'s')+' moved since '+(moved.length===1?'its':'their')+' previous run. ';
+    if(td.bandMoved)head+=ncShort(tx.q)+' went from '+tx.prev.band+' to '+tx.band+'.';
+    else head+=ncShort(tx.q)+(td.d>0?' rose ':' fell ')+Math.abs(td.d)+' points to '+Math.round(tx.score)+'.';
+  }
+  var facts=[];
+  moved.slice(0,2).forEach(function(m){
+    if(typeof m.x.prev.score==='number'&&typeof m.x.score==='number')
+      facts.push({v:Math.round(m.x.prev.score)+' → '+Math.round(m.x.score),l:ncShort(m.x.q)+', threat score'});
+  });
+  var grow=cmp.map(function(x){return{x:x,dd:(x.docs||0)-((x.prev&&x.prev.docs)||0)};}).filter(function(g){return g.dd>0;})
+              .sort(function(a,b){return b.dd-a.dd;});
+  if(grow[0])facts.push({v:'+'+num(grow[0].dd),l:'new documents on '+ncShort(grow[0].x.q)});
+  var al=0;loadWL().forEach(function(x){al+=(x.last_alerts||[]).length;});
+  if(al)facts.push({v:String(al),l:'watchlist alert'+(al===1?'':'s')+' at the last check'});
+  return{h:head,facts:facts.slice(0,4)};
+}
+function ncSources(fams){
+  if(!fams)return'<div class="dk-empty">'+(ncStatusFailed?'Source status unavailable.':'Reading source status…')+'</div>';
+  return fams.map(function(f){
+    var down=[],seen={};f.ticks.forEach(function(t){if(t.s!=='live'&&!seen[t.n]){seen[t.n]=1;down.push(t.n+' '+(NC_STATE_WORD[t.s]||t.s));}});
+    return'<div class="dk-src"><span>'+esc(f.name)+'</span><span>'+esc(f.sub)+'</span></div>'+
+      (down.length&&f.ticks.length>1?'<div class="dk-down">'+esc(down.join(', '))+'</div>':'');
+  }).join('');
+}
+function ncDesk(){
+  var h=loadHist(),hd=ncDeskHead(h),wl=loadWL(),fams=ncFamilies(ncStatus);
+  var o='<div class="ns-desk">';
+  o+='<div class="ns-label">Your cases, as of '+esc(new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))+'</div>';
+  o+='<h1 class="dk-h">'+esc(hd.h)+'</h1>';
+  if(hd.facts.length)o+='<div class="dk-facts">'+hd.facts.map(function(f){
+    return'<div class="dk-fact"><div class="dk-fv">'+esc(f.v)+'</div><div class="dk-fl">'+esc(f.l)+'</div></div>';}).join('')+'</div>';
+  else o+='<div style="height:26px"></div>';
+  o+=ncForm('ncQ','Start a new case: a claim, a tag, an actor or a story');
+  o+='<div class="dk-grid"><section class="dk-cases" aria-label="Your cases"><div class="dk-sh"><h2>Your cases</h2><span class="ns-mono ns-unk" style="font-size:11px">Stored in this browser</span></div>';
+  if(!h.length)o+='<div class="dk-empty">Cases you run are saved here, and the next run of the same query shows what moved.</div>';
+  else{
+    o+='<div class="dk-row hd" role="presentation"><span>Case</span><span>Assessment</span><span>Since last run</span><span>Documents</span><span>Platforms</span><span class="r">Last run</span></div>';
+    h.slice(0,14).forEach(function(x,i){
+      var d=ncDelta(x);
+      o+='<button type="button" class="dk-row" data-act="hist" data-i="'+i+'"><span class="q">'+esc(x.q)+'</span>'+
+        '<span>'+ncBand(x)+'</span>'+
+        '<span class="m"'+(d.moved?'':' style="color:var(--ink3)"')+'>'+esc(d.t)+'</span>'+
+        '<span class="m">'+(x.docs!==undefined?esc(num(x.docs||0)):'—')+(d.dd>0?' <span class="ns-unk">+'+esc(num(d.dd))+'</span>':'')+'</span>'+
+        '<span class="m">'+((x.plats&&x.plats.length)?x.plats.length:'—')+'</span>'+
+        '<span class="m r">'+esc(relTime(x.ts))+'</span></button>';
+    });
+    if(h.length>14)o+='<button type="button" class="ns-link" data-act="rail" style="margin-top:10px">All '+h.length+' cases</button>';
+  }
+  o+='</section><aside class="dk-side">';
+  o+='<section class="dk-panel" aria-label="Watchlists"><div class="dk-sh"><h2>Watchlists</h2><span class="ns-mono ns-unk" style="font-size:11px">checked on demand</span></div>';
+  if(!wl.length)o+='<div class="dk-empty">No watchlists yet.</div><button type="button" class="dk-btn" data-act="watch">Add a watchlist</button>';
+  else{
+    wl.slice(0,5).forEach(function(w){
+      var al=w.last_alerts||[];
+      o+='<div class="dk-wl"><div class="t"><span style="font-weight:500">'+esc(w.query)+'</span><span class="ns-mono ns-unk" style="font-size:11px">'+
+        (w.last_checked?esc(ago(w.last_checked))+' ago':'never checked')+'</span></div>'+
+        '<div class="a">'+(w.last_checked?(al.length?al.slice(0,2).map(function(a){return esc(a.message||a.type||'Alert');}).join('<br/>'):'<span class="ns-unk">No alerts.</span>'):'<span class="ns-unk">Not checked yet.</span>')+'</div></div>';
+    });
+    o+='<button type="button" class="dk-btn" data-act="ncwlcheck" id="ncWlBtn">Check all now</button>';
+  }
+  o+='</section><section class="dk-panel" aria-label="Collection"><div class="dk-sh"><h2>Collection</h2><a class="ns-link ns-mono" href="/api/status" target="_blank" rel="noopener" style="font-size:11px">Source status ↗</a></div>'+ncSources(fams)+'</section>';
+  o+='</aside></div></div>';
+  return o;
+}
+
+/* ── Stage ── */
+var ncGhost=null;   // id of the case drawn behind the glass
+function ncStage(){
+  var last=ncLastCase(),h=loadHist();
+  var o='<div class="ns-stage">';
+  o+='<div class="sg-card glass glass--deep"><div class="sg-txt"><div class="ns-label">New case</div><h1>Trace a narrative back to its first post.</h1></div>'+
+     ncForm('ncQ','A claim, a tag, an actor or a story')+'</div>';
+  if(!last){
+    o+='<div class="sg-none">Your last case shows here, dimmed, once you have run one.</div></div>';
+    return o;
+  }
+  var x=last.e,p=x.prev;
+  o+='<aside class="sg-insp glass glass--deep" aria-label="Your last case"><div class="sg-k">Behind the glass: your last case</div>'+
+     '<div class="sg-q">'+esc(x.q)+'</div><div>'+ncBand(x)+
+     '<span class="ns-mono ns-unk" style="font-size:11px">'+(p&&p.band?' · was '+esc(p.band)+(typeof p.score==='number'?' '+Math.round(p.score):''):'')+' · '+esc(relTime(x.ts))+'</span></div>'+
+     '<div class="sg-facts" id="ncStageFacts"><div class="ns-unk">Reading the saved case…</div></div>'+
+     '<div class="sg-btns"><button type="button" class="p" data-act="hist" data-i="'+last.i+'">Reopen case</button>'+
+     '<button type="button" class="s" data-act="ncrun" data-v="'+esc(x.q)+'">Run again</button></div>';
+  var others=[];h.forEach(function(e,i){if(i!==last.i&&others.length<3)others.push({e:e,i:i});});
+  if(others.length){
+    o+='<div class="sg-k" style="margin-top:18px;margin-bottom:4px">Other cases</div>';
+    others.forEach(function(r){o+='<button type="button" class="sg-other" data-act="hist" data-i="'+r.i+'"><span>'+esc(r.e.q)+'</span>'+ncBand(r.e)+'</button>';});
+    if(h.length>4)o+='<button type="button" class="ns-link" data-act="rail" style="margin-top:8px">All '+h.length+' cases</button>';
+  }
+  o+='</aside><div class="sg-foot glass" id="ncStageFoot">Your last case, dimmed. Lanes run in the order platforms picked the story up.</div></div>';
+  return o;
+}
+/* Draw the saved payload into the real graph, behind the page. It is the same
+   renderer the case uses, so what shows here is what the case will show. */
+function ncDrawGhost(){
+  var last=ncLastCase();
+  if(!last){if(ncGhost){XG.reset();ncGhost=null;}return;}
+  var id=last.e.id;
+  caseGet(id).then(function(data){
+    if(!onStart()||ncPage()!=='stage')return;
+    var f=$('ncStageFacts');
+    if(!data){
+      if(f)f.innerHTML='<div class="ns-unk">The saved payload is not in this browser any more. Run it again to redraw it.</div>';
+      return;
+    }
+    XG.build(data);ncGhost=id;XG.draw();
+    var S=XG.st,lanes=S.lanes.map(function(L){return pm(L.pid).n;});
+    if(f)f.innerHTML=
+      '<div>'+XG.count()+' account'+(XG.count()===1?'':'s')+' placed on '+lanes.length+' platform'+(lanes.length===1?'':'s')+
+        (lanes.length?', in the order they picked it up: '+esc(lanes.slice(0,5).join(', '))+(lanes.length>5?' and '+(lanes.length-5)+' more':''):'')+'.</div>'+
+      (S.clusters.length?'<div><span class="sg-acc">'+S.clusters.length+' coordination cluster'+(S.clusters.length===1?'':'s')+'</span>, the largest with '+
+        S.clusters.reduce(function(m,c){return Math.max(m,c.members.length);},0)+' accounts.</div>':'<div class="ns-unk">No coordination cluster in this case.</div>')+
+      '<div>'+esc(num((data.totals||{}).mentions||last.e.docs||0))+' documents passed the relevance gate.</div>';
+    var ft=$('ncStageFoot');
+    if(ft){var notes=[];if(S.undated)notes.push(S.undated+' undated');if(S.older)notes.push(S.older+' before the window');
+      ft.textContent='Your last case, dimmed. Blue is coordination, squares are state media, size is reach.'+(notes.length?' Not placed: '+notes.join(', ')+'.':'');}
+  });
+}
+
+/* ── Plan ── */
+function ncPlan(){
+  var h=loadHist();
+  var o='<div class="ns-plan"><div class="pl-l"><div class="ns-label">New case</div>'+
+    '<h1>See the run before you start it.</h1>'+
+    '<p>XTag lays out what it will search, in which languages and what it cannot see. Nothing is collected until you press Analyse.</p>'+
+    ncForm('ncQ','A claim, a tag, an actor or a story');
+  if(h.length){
+    o+='<div class="pl-rec"><div class="ns-label" style="margin-bottom:4px">Recent</div>';
+    h.slice(0,4).forEach(function(x,i){o+='<button type="button" data-act="hist" data-i="'+i+'"><span>'+esc(x.q)+'</span>'+ncBand(x)+'</button>';});
+    if(h.length>4)o+='<button type="button" class="ns-link" data-act="rail" style="border:0">All '+h.length+' cases</button>';
+    o+='</div>';
+  }
+  o+='</div><section class="pl-r" aria-label="Run plan"><div class="dk-sh" style="margin-bottom:20px"><h2>Run plan</h2><span class="ns-mono ns-unk" style="font-size:11px">updates as you type</span></div>';
+  o+='<div class="pl-st"><span class="pl-n">01</span><div><div class="pl-t">Expand the query</div><div id="plExp">'+ncPlanExp(null)+'</div></div></div>';
+  o+='<div class="pl-st"><span class="pl-n">02</span><div id="plCollect">'+ncPlanCollect()+'</div></div>';
+  o+='<div class="pl-st"><span class="pl-n">03</span><div><div class="pl-t">Drop what is off topic</div><div class="pl-x">Dropped documents are counted, and a sample is kept with its reason, so a bad filter shows up instead of quietly erasing evidence.</div></div></div>';
+  o+='<div class="pl-st"><span class="pl-n">04</span><div><div class="pl-t">Read it</div><div class="pl-x" id="plRead">'+ncPlanRead()+'</div></div></div>';
+  o+='<div class="pl-st last"><span class="pl-n">05</span><div><div class="pl-t">Assess</div>'+
+     '<div class="pl-bands" aria-hidden="true"><i class="tw-low"></i><i class="tw-moderate"></i><i class="tw-elevated"></i><i class="tw-high"></i><i class="tw-critical"></i></div>'+
+     '<div class="pl-bl"><span>low</span><span>moderate 18</span><span>elevated 35</span><span>high 55</span><span>critical 75</span></div>'+
+     '<div class="pl-x" style="margin-top:8px">Threat on a 0–100 scale. Confidence comes with whatever is holding it down.</div></div></div>';
+  o+='<div class="pl-cap" id="plCap">'+ncPlanCap()+'</div></section></div>';
+  return o;
+}
+function ncPlanRead(){
+  var sem=ncStatus&&ncStatus.embeddings?!!ncStatus.embeddings.semantic:null;
+  return'Narratives clustered'+(sem===null?'':sem?' by meaning':' by shared wording: no embedding backend is set, so paraphrase is not recognised')+
+    '. <span class="sg-acc">Coordination</span> from near-duplicate text, timing bursts and shared links. Velocity hour by hour.';
+}
+function ncPlanCollect(){
+  var fams=ncFamilies(ncStatus),cnt=ncCount(fams);
+  var o='<div class="pl-t">Collect from '+(fams?cnt.live+' live sources':'every configured source')+' <span class="ns-mono">· '+esc(ncWinWords())+'</span></div>';
+  if(!fams)return o+'<div class="pl-x ns-unk">'+(ncStatusFailed?'Source status unavailable.':'Reading source status…')+'</div>';
+  return o+'<div class="pl-fams">'+fams.map(function(f){
+    var sub=f.k==='academic'?'context only, no window':f.sub;
+    return'<div class="pl-fam"><div style="font-size:13px">'+esc(f.name)+'</div><div class="s">'+esc(sub)+'</div></div>';}).join('')+'</div>';
+}
+function ncPlanCap(){
+  var cnt=ncCount(ncFamilies(ncStatus));
+  return'<b>Cannot see:</b> private Telegram groups, channels outside the list, closed groups and private accounts'+
+    (cnt.down.length?', '+esc(cnt.down.join(', ')):'')+'. Anything missing is marked unknown, not read as absence.';
+}
+function ncPlanExp(x){
+  if(!x||!x.query)return'<div class="pl-x ns-unk">Type a narrative and this fills in.</div>';
+  var o='<div class="pl-lang"><span class="k">EN</span><span>'+esc(x.query)+'</span>';
+  [['ar','AR'],['fa','FA'],['he','HE']].forEach(function(l){
+    if((x[l[0]]||[]).length)o+='<span class="k">'+l[1]+'</span><span>'+x[l[0]].map(function(t){
+      return'<bdi dir="rtl" lang="'+l[0]+'">'+esc(t)+'</bdi>';}).join(' · ')+'</span>';
+  });
+  o+='</div>';
+  if(x.matched&&x.matched.length){
+    if(x.english_only&&x.english_only.length)o+='<div class="pl-note">'+x.english_only.map(function(w){return'“'+esc(w)+'”';}).join(', ')+
+      ' '+(x.english_only.length===1?'is':'are')+' not in the lexicon, so '+(x.english_only.length===1?'it is':'they are')+' searched in English only.</div>';
+  }else o+='<div class="pl-note">'+(x.model_fallback?'Not in the lexicon. When the run starts, the model translates it into Arabic, Farsi and Hebrew.':
+    'Not in the lexicon, so native-language feeds search for it in English only.')+'</div>';
+  return o;
+}
+var ncExpT=null,ncExpSeq=0;
+function ncPlanType(v){
+  clearTimeout(ncExpT);
+  var el=$('plExp');if(!el)return;
+  v=(v||'').trim();
+  if(!v){el.innerHTML=ncPlanExp(null);return;}
+  ncExpT=setTimeout(function(){
+    var seq=++ncExpSeq;
+    fetch('/api/expand?q='+encodeURIComponent(v)).then(function(r){return r.ok?r.json():null;}).then(function(j){
+      if(seq!==ncExpSeq)return;var e=$('plExp');if(!e)return;
+      e.innerHTML=j?ncPlanExp(j):'<div class="pl-x ns-unk">The expansion preview is unavailable. The run still expands the query.</div>';
+    }).catch(function(){});
+  },220);
+}
+
+/* ── mount ── */
+function onStart(){var s=$('shell');return!!(s&&s.classList.contains('on-start'));}
+function renderStart(){
+  var root=$('start'),shell=$('shell');if(!root||!shell)return;
+  var page=ncPage();
+  shell.setAttribute('data-start',page);
+  root.setAttribute('data-page',page);
+  var keep=document.activeElement&&document.activeElement.id==='ncQ'?document.activeElement.value:null;
+  root.innerHTML=page==='desk'?ncDesk():page==='stage'?ncStage():page==='plan'?ncPlan():ncRing();
+  var crumb=$('crumbQ');if(crumb)crumb.textContent='New case';
+  if(page==='stage')ncDrawGhost();
+  else if(ncGhost){XG.reset();ncGhost=null;}
+  var q=$('ncQ');
+  if(q&&keep!==null){q.value=keep;q.focus();if(page==='plan')ncPlanType(keep);}
+}
+function setStart(on){
+  var shell=$('shell');if(!shell)return;
+  shell.classList.toggle('on-start',!!on);
+  if(on){
+    renderStart();
+    ncLoadStatus().then(function(){if(onStart())refreshStartStatus();});
+  }else{
+    var root=$('start');if(root)root.innerHTML='';
+    if(ncGhost){XG.reset();ncGhost=null;}
+  }
+}
+/* Status arrives after the first paint; redraw only the parts that read it,
+   so a half-typed query is not wiped. */
+function refreshStartStatus(){
+  var page=ncPage();
+  if(page==='ring'){var d=$('ncDial');if(d)d.innerHTML=ncDial(ncFamilies(ncStatus));
+    var root=$('start'),rc=root&&root.querySelector('.ns-corner.l .ns-cl');
+    var fams=ncFamilies(ncStatus),cnt=ncCount(fams);
+    if(rc)rc.innerHTML=fams?cnt.live+' of '+cnt.total+' sources live<br/>'+esc(ncDownText(cnt.down,3))+'<br/>Telegram: public channels only':
+      (ncStatusFailed?'Source status unavailable':'Reading source status…');
+    var rn=$('ncRingNote');if(rn)rn.textContent=ncRingNote(fams,cnt);
+  }else if(page==='plan'){
+    var c=$('plCollect');if(c)c.innerHTML=ncPlanCollect();
+    var cap=$('plCap');if(cap)cap.innerHTML=ncPlanCap();
+    var rd=$('plRead');if(rd)rd.innerHTML=ncPlanRead();
+  }else if(page==='desk'){
+    var p=$('start')&&$('start').querySelector('[aria-label="Collection"]');
+    if(p){var body=p.querySelector('.dk-src,.dk-empty');if(body){var box=p;box.innerHTML=box.querySelector('.dk-sh').outerHTML+ncSources(ncFamilies(ncStatus));}}
+  }
+}
+function refreshStart(){if(onStart())renderStart();}
+
+document.addEventListener('submit',function(ev){
+  var f=ev.target;if(!f||!f.hasAttribute||!f.hasAttribute('data-nc-form'))return;
+  ev.preventDefault();
+  var i=f.querySelector('[data-nc-q]'),w=f.querySelector('[data-nc-win]');
+  var v=(i&&i.value||'').trim();
+  if(!v){if(i)i.focus();return;}
+  if(w&&$('win'))$('win').value=w.value;
+  $('q').value=v;
+  doSearch();
 });
+document.addEventListener('change',function(ev){
+  var t=ev.target;
+  if(t&&t.hasAttribute&&t.hasAttribute('data-nc-win')){
+    var w=$('win');if(w){w.value=t.value;try{localStorage.setItem('xtag_win',t.value);}catch(e){}}
+    refreshStartStatus();
+    if(ncPage()==='ring'){var d=$('ncDial');if(d)d.innerHTML=ncDial(ncFamilies(ncStatus));}
+  }
+});
+document.addEventListener('input',function(ev){
+  var t=ev.target;
+  if(t&&t.id==='ncQ'&&ncPage()==='plan'&&onStart())ncPlanType(t.value);
+});
+window.addEventListener('resize',function(){if(onStart()&&ncGhost)XG.draw();});
+
+/* ── Settings (the gear) ── */
+var NC_DESC={ring:'Every source around one search',desk:'What moved in your cases',stage:'Your last case behind the glass',plan:'The run laid out before it starts'};
+var NC_THUMB={
+  ring:'<circle class="s" cx="80" cy="30" r="21" stroke-width="4" stroke-dasharray="1.2 2.4"/><rect class="b" x="64" y="27" width="32" height="6" rx="3"/>',
+  desk:'<rect class="a" x="10" y="9" width="92" height="6" rx="2"/><rect class="b" x="10" y="21" width="66" height="4" rx="2"/><rect class="b" x="10" y="32" width="92" height="3" rx="1.5"/><rect class="b" x="10" y="40" width="92" height="3" rx="1.5"/><rect class="b" x="10" y="48" width="92" height="3" rx="1.5"/><rect class="w" x="112" y="30" width="38" height="24" rx="3"/>',
+  stage:'<path class="s" d="M10 22H150M10 36H150M10 50H150" stroke-opacity=".35"/><circle class="a" cx="58" cy="22" r="2.5"/><circle class="a" cx="84" cy="24" r="2"/><circle class="c" cx="74" cy="36" r="2.5"/><circle class="c" cx="76" cy="30" r="2.5"/><circle class="a" cx="104" cy="50" r="2"/><rect class="w" x="10" y="6" width="94" height="10" rx="3"/><rect class="w" x="114" y="6" width="38" height="48" rx="3"/>',
+  plan:'<rect class="a" x="10" y="12" width="40" height="6" rx="2"/><rect class="b" x="10" y="25" width="40" height="9" rx="3"/><rect class="w" x="62" y="6" width="90" height="48" rx="3"/><path class="s" d="M72 15V47" stroke-opacity=".5"/><circle class="a" cx="72" cy="15" r="2"/><circle class="a" cx="72" cy="26" r="2"/><circle class="a" cx="72" cy="37" r="2"/><circle class="a" cx="72" cy="47" r="2"/><rect class="b" x="80" y="13" width="50" height="4" rx="2"/><rect class="b" x="80" y="24" width="58" height="4" rx="2"/><rect class="b" x="80" y="35" width="42" height="4" rx="2"/><rect class="b" x="80" y="45" width="52" height="4" rx="2"/>'
+};
+var spScope=null;
+function renderSettings(){
+  var box=$('spPages');if(!box)return;
+  var cur=ncPage(),def=ncDefault(),ses=ncSession();
+  if(spScope===null)spScope=ses?'session':'default';
+  box.innerHTML=NC_PAGES.map(function(p){
+    var tag=p===cur&&ses?'this session':p===def?'default':'';
+    return'<label class="sp-page'+(p===cur?' on':'')+'"><input type="radio" name="spPage" value="'+p+'"'+(p===cur?' checked':'')+'/>'+
+      '<svg class="sp-th" viewBox="0 0 160 60" aria-hidden="true">'+NC_THUMB[p]+'</svg>'+
+      '<span class="sp-pn">'+NC_NAMES[p]+'<span class="sp-tag">'+tag+'</span></span>'+
+      '<span class="sp-pd">'+NC_DESC[p]+'</span></label>';
+  }).join('');
+  document.querySelectorAll('#setPop input[name="spScope"]').forEach(function(r){r.checked=r.value===spScope;});
+  var rs=$('spReset');if(rs)rs.hidden=(def==='ring'&&!ses);
+  document.querySelectorAll('#spTheme label').forEach(function(l){
+    var i=l.querySelector('input'),on=i.value===theme;i.checked=on;l.classList.toggle('on',on);});
+}
+var setOpener=null;
+function openSettings(){
+  var p=$('setPop');if(!p)return;
+  setOpener=document.activeElement;spScope=null;renderSettings();
+  p.classList.add('show');p.setAttribute('aria-hidden','false');
+  var b=$('settingsBtn');if(b){b.setAttribute('aria-expanded','true');b.classList.add('on');}
+  var f=p.querySelector('input[name="spPage"]:checked');if(f)f.focus();
+}
+function closeSettings(){
+  var p=$('setPop');if(!p||!p.classList.contains('show'))return;
+  p.classList.remove('show');p.setAttribute('aria-hidden','true');
+  var b=$('settingsBtn');if(b){b.setAttribute('aria-expanded','false');b.classList.remove('on');}
+  if(setOpener&&setOpener.focus)setOpener.focus();setOpener=null;
+}
+(function(){
+  var p=$('setPop');if(!p)return;
+  /* Radios answer 'change', not the click delegate: ACTS cancels the default
+     action, which would stop a radio from ever being checked. */
+  p.addEventListener('change',function(ev){
+    var t=ev.target;
+    if(t.name==='spPage'){ncSet(t.value,spScope);renderSettings();refreshStart();}
+    else if(t.name==='spScope'){
+      spScope=t.value;
+      if(spScope==='default'&&ncSession())ncSet(ncSession(),'default');
+      renderSettings();refreshStart();
+    }else if(t.name==='spTheme'){if(t.value!==theme)toggleTheme();renderSettings();}
+  });
+  document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&p.classList.contains('show')){ev.preventDefault();closeSettings();}});
+  document.addEventListener('mousedown',function(ev){
+    if(!p.classList.contains('show'))return;
+    if(p.contains(ev.target)||ev.target.closest('#settingsBtn'))return;
+    closeSettings();
+  });
+})();
 
 /* ══════════════════════════════════════════════════════════════
    WATCHLISTS & ALERTS
@@ -8045,10 +8751,12 @@ function checkAllWatchlists(){
     saveWL(updated);
     renderWL();updateWatchBadge();
     btn.innerHTML=orig;btn.disabled=false;
+    refreshStart();
   })
   .catch(function(e){
     btn.innerHTML=orig;btn.disabled=false;
     wpMsg('Check failed: '+String(e&&e.message||e),'err');
+    refreshStart();
   });
 }
 function updateWatchBadge(){
@@ -8212,6 +8920,11 @@ var ACTS={
   watch:function(){openWatch();},
   closewatch:function(){closeWatch();},
   theme:function(){toggleTheme();},
+  settings:function(){var p=$('setPop');if(p&&p.classList.contains('show'))closeSettings();else openSettings();},
+  setclose:function(){closeSettings();},
+  ncreset:function(){ncReset();spScope='default';renderSettings();refreshStart();},
+  ncrun:function(el){var v=el.getAttribute('data-v');if(!v)return;$('q').value=v;doSearch();},
+  ncwlcheck:function(el){el.disabled=true;el.textContent='Checking\u2026';checkAllWatchlists();},
   transparency:function(){toggleTransparency();},
   filter:function(){toggleFilter();},
   sort:function(){toggleSort();},
@@ -9280,6 +9993,8 @@ var XG=(function(){
     var top=narrow?36:((strip&&strip.offsetHeight?strip.offsetTop+strip.offsetHeight:150)+44);
     var bottom=narrow?H-40:H-((foot&&foot.offsetHeight?foot.offsetHeight:90)+gap+42);
     var left=narrow?112:gap+150,right=narrow?W-16:W-iw-2*gap-28;
+    var sc=document.querySelector('.shell.on-start .sg-card');
+    if(sc&&!narrow){var sr=sc.getBoundingClientRect(),vr=svg.getBoundingClientRect();top=Math.max(top,sr.bottom-vr.top+52);}
     if(bottom-top<160){bottom=top+160;}
     return{W:W,H:H,x0:left,x1:Math.max(left+200,right),y0:top,y1:bottom,narrow:narrow};
   }
@@ -9779,7 +10494,8 @@ initRail();
 renderRailHist();
 updateWatchBadge();
 var q0=new URLSearchParams(location.search).get('q');
-if(q0){$('q').value=q0;doSearch();}else{$('q').focus();}
+if(q0){$('q').value=q0;doSearch();}
+else{setStart(true);var nq=$('ncQ');if(nq)nq.focus();}
 
 })();
 </script>

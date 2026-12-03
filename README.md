@@ -158,6 +158,15 @@ propagation graph. Dark by default, with a light theme and a solid-surface optio
 
 Narrative and Timeline take the whole sheet; the post list opens beside them on request.
 
+**New case page.** What the console shows before a case exists. Four layouts read the same real
+data: `/api/status` for the sources, the saved-case index for the analyst's own work, and the
+watchlists. **Ring** (the standard) draws every source as one tick around the search; **Desk**
+leads with what moved in your cases since each last ran; **Stage** draws your last case's graph,
+dimmed, behind the tools; **Plan** lays out the run as you type, including the Arabic, Farsi and
+Hebrew expansions and the words left in English. Pick one under **Settings** (the gear, top
+right): *For this session* lasts until the tab closes, *Make it my default* keeps it in this
+browser until changed. Settings also holds the Night/Day theme.
+
 The public landing page (`templates/landing.html`, "Operator", Dec 2026) uses the same type and
 colour. Its hero is a live replay of an illustrative sample case being run: query, sixteen
 sources, the relevance gate, posts per hour, coordination, then the verdict. It has play,
@@ -359,7 +368,8 @@ Schema lives in `supabase/migrations/`.
 - `GET /api/search?q=Q` — unified JSON incl. sentiment, narratives, entities, velocity,
   coordination, propagation
 - `GET /healthz` — lightweight liveness + which sources are configured
-- `GET /api/status` — fuller config/source status used by the UI, incl. `persistence`
+- `GET /api/status` — fuller config/source status used by the UI, incl. `persistence`; `platforms` gives each collector's state (`live`, `off`, `paused`, `nologin`)
+- `GET /api/expand?q=Q` — the cross-lingual expansion a run will use, from the lexicon alone (no model call); names the words left in English
 - `GET /api/history?q=Q[&days=N][&limit=N]` — time series for a query: mentions,
   coordination, sentiment drift, plus per-narrative first/last-seen lifecycle
   (the narrative-emergence signal)
