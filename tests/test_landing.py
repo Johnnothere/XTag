@@ -1,0 +1,69 @@
+"""Landing page (templates/landing.html, "Operator", Dec 2026).
+
+Static checks that need no browser: the template renders through Jinja, the hero's
+{{ holes }} stay inside its <template> (wrapped in {% raw %}), every in-page link has a
+target, the only route it links to is on the public allowlist, the sample case is
+labelled as sample data, and nothing confidential reaches the public page."""
+import os, re, sys
+sys.path.insert(0, ".")
+import jinja2
+
+P = F = 0
+def chk(n, c, e=""):
+    global P, F
+    if c: P += 1; print(f"  PASS  {n}" + (f"  [{e}]" if e else ""))
+    else: F += 1; print(f"  FAIL  {n}  {e}")
+
+src = open("templates/landing.html", encoding="utf-8").read()
+env = jinja2.Environment(loader=jinja2.FileSystemLoader("templates"), autoescape=True)
+
+print("\n=== renders ===")
+try:
+    out = env.get_template("landing.html").render(); ok = True
+except Exception as ex:
+    out, ok = "", False; print("   ", ex)
+chk("renders through Jinja", ok)
+chk("{% raw %} markers are consumed", "{% raw %}" not in out and "{% endraw %}" not in out)
+chk("raw block wraps the hero template and script", src.index("{% raw %}") < src.index('<template id="xt-hero-tpl">') < src.index("</script>") < src.index("{% endraw %}"))
+
+print("\n=== hero ===")
+t0 = out.find('<template id="xt-hero-tpl">'); t1 = out.find("</template>", t0)
+chk("hero template present", t0 > 0 and t1 > t0)
+tpl = out[t0:t1]
+markup = out[:t0]
+chk("no {{ holes }} in the static page", "{{" not in markup)
+chk("hero holes survive inside the template", "{{ caption }}" in tpl and "{{ threat }}" in tpl)
+script = out[t1:]
+chk("binding runtime and hero logic shipped", "const XTBind" in script and "class XTagHero extends DCLogic" in script)
+chk("hero mount point present", 'id="xt-hero"' in markup)
+chk("no-JS fallback for the hero", "<noscript>" in markup)
+chk("replay is labelled as compressed sample data", "replay, time compressed" in tpl and "sample data" in tpl)
+chk("reduced motion respected", "prefers-reduced-motion" in src and "matchMedia('(prefers-reduced-motion: reduce)')" in script)
+chk("no external scripts", not re.search(r'<script[^>]+src=', out))
+
+print("\n=== links ===")
+ids = set(re.findall(r'id="([^"]+)"', out))
+anchors = set(re.findall(r'href="#([^"]+)"', out))
+missing = sorted(a for a in anchors if a not in ids)
+chk("every in-page anchor has a target", not missing, ", ".join(missing))
+routes = sorted(set(re.findall(r'href="(/[^"#]*)"', out)))
+chk("only links to /request-access", routes == ["/request-access"], ", ".join(routes))
+app = open("app.py", encoding="utf-8").read()
+allow = re.search(r"_PUBLIC_EXACT_PATHS = \{(.*?)\}", app, re.S).group(1)
+chk("/request-access is on the public allowlist", '"/request-access"' in allow)
+chk("no link to API routes the public instance 404s", "/api/" not in "".join(re.findall(r'href="([^"]*)"', out)))
+
+print("\n=== content ===")
+chk("view buttons for all three console views", all(f'data-tab="{k}"' in markup for k in ("narrative", "graph", "timeline")))
+chk("one view visible at load", markup.count("<div data-view=") == 3 and markup.count(" hidden>") >= 2)
+for fig in ("t100", "t73", "t70"):
+    chk(f"evidence counter {fig}", f"cnt {fig}" in markup)
+chk("evidence sources cited", "Red-team harness" in markup and "25M attributed posts" in markup)
+chk("sample case labelled in the page", markup.count("sample data") >= 1)
+low = out.lower()
+for word in ("hezbollah", "reichman", "counter-terrorism", "international institute for counter"):
+    chk(f"public page does not mention {word!r}", word not in low)
+chk("no tracked-uppercase labels", "text-transform:uppercase" not in out.replace(" ", ""))
+
+print(f"\n{'='*46}\n  {P} passed, {F} failed\n{'='*46}")
+sys.exit(1 if F else 0)

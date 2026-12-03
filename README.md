@@ -158,6 +158,15 @@ propagation graph. Dark by default, with a light theme and a solid-surface optio
 
 Narrative and Timeline take the whole sheet; the post list opens beside them on request.
 
+The public landing page (`templates/landing.html`, "Operator", Dec 2026) uses the same type and
+colour. Its hero is a live replay of an illustrative sample case being run: query, sixteen
+sources, the relevance gate, posts per hour, coordination, then the verdict. It has play,
+pause, a scrubber and stage jumps, and holds on the finished state under reduced motion. The
+replay logic lives in the page's `<template id="xt-hero-tpl">` and `XTagHero` class, mounted by a
+small binding runtime (`XTBind`) with no framework and no build step. Everything below the hero
+is plain HTML: the Narrative, Graph and Timeline views of the finished case, capability sections
+that animate in, the desks and the evidence figures. `tests/test_landing.py` checks it.
+
 ## GDELT (`gdelt.py`)
 
 GDELT is the primary news source and the basis of the geographic and audience
