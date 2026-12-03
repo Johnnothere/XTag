@@ -2176,6 +2176,7 @@ text.tlx{fill:var(--ink3);font-size:11px;font-family:var(--mono);text-anchor:mid
 .xg-svg{position:absolute;inset:0;width:100%;height:100%;display:block;}
 .xg-svg text{font-family:var(--sans);}
 .xg-lane{fill:none;stroke:var(--line2);}
+.xg-axl{stroke:var(--line);}
 .xg-lane-l{font-size:12px;fill:var(--ink2);font-weight:500;}
 .xg-lane-n{font-family:var(--mono)!important;font-size:11px;fill:var(--ink3);}
 .xg-tick{stroke:var(--line);stroke-width:1;}
@@ -2183,7 +2184,17 @@ text.tlx{fill:var(--ink3);font-size:11px;font-family:var(--mono);text-anchor:mid
 .xg-axcap{font-size:11px;fill:var(--ink3);}
 .xg-ev{stroke:var(--warn);stroke-width:1;stroke-dasharray:2 3;opacity:.7;}
 .xg-evl{font-size:11px;fill:var(--ink2);}
-.xg-link{fill:none;stroke:var(--accent);stroke-opacity:.42;stroke-width:1;}
+.xg-link{fill:none;stroke:var(--accent);stroke-opacity:.38;stroke-width:1;}
+.xg-link.on{stroke-opacity:.9;}
+.xg-ne{fill:none;stroke:var(--ink2);stroke-opacity:.075;stroke-width:1;}
+.xg-ne.on{stroke-opacity:.42;}
+.xg-hub{fill:var(--bg);stroke:var(--ink);stroke-width:1.5;cursor:pointer;}
+.xg-hub:hover,.xg-hub.on{fill:var(--surface3);}
+.xg-hubn{font-family:var(--mono)!important;font-size:10px;fill:var(--ink);pointer-events:none;font-weight:500;}
+.xg-story{font-size:11px;fill:var(--ink2);font-family:var(--mono)!important;}
+.xg-storyl{stroke:var(--line);stroke-dasharray:1 3;}
+.xg-gap{fill:none;stroke:var(--ink4);}
+.xg-gapl{font-size:11px;fill:var(--ink3);font-family:var(--mono)!important;}
 .xg-hull{fill:var(--accent-tint);stroke:var(--accent2);stroke-opacity:.55;stroke-dasharray:4 4;}
 .xg-cl{fill:var(--accent2)!important;}
 .xg-n{fill:var(--ink3);cursor:pointer;transition:opacity var(--t-fast);}
@@ -2194,7 +2205,9 @@ text.tlx{fill:var(--ink3);font-size:11px;font-family:var(--mono);text-anchor:mid
 .xg-n.k-state.k-clu{stroke:var(--accent2);}
 .xg-n:hover{opacity:.8;}
 .xg-svg.has-sel .xg-n:not(.on):not(.k-sel-clu){opacity:.28;}
-.xg-svg.has-sel .xg-link:not(.on){stroke-opacity:.12;}
+.xg-svg.has-sel .xg-link:not(.on){stroke-opacity:.1;}
+.xg-svg.has-sel .xg-ne:not(.on){stroke-opacity:.03;}
+.xg-svg.has-sel .xg-hull:not(.on){opacity:.35;}
 .xg-lead{stroke:var(--ink3);stroke-width:1;}
 .xg-sel{fill:none;stroke:var(--ink);stroke-width:1.5;pointer-events:none;}
 .xg-orig{stroke:var(--ink2);stroke-width:1.25;}
@@ -2249,6 +2262,7 @@ text.tlx{fill:var(--ink3);font-size:11px;font-family:var(--mono);text-anchor:mid
 .in-ava{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;font-size:13px;
   background:var(--ink);color:var(--bg);}
 .in-ava.clu{background:var(--accent);color:#fff;}
+.in-ava.hub{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);font-family:var(--mono);font-size:12px;}
 .in-ava.state{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:8px;}
 .in-name{font-size:17px;font-weight:500;letter-spacing:-.012em;overflow-wrap:anywhere;}
 .in-name a:hover{text-decoration:underline;}
@@ -2266,6 +2280,7 @@ text.tlx{fill:var(--ink3);font-size:11px;font-family:var(--mono);text-anchor:mid
 .in-row .nm small{font-family:var(--mono);font-size:var(--fs-micro);color:var(--ink3);margin-left:6px;}
 .in-row code{font-family:var(--mono);font-size:var(--fs-cap);color:var(--ink2);}
 .in-row .dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:8px;background:var(--ink3);vertical-align:1px;}
+.in-row .nb{font-family:var(--mono);font-size:var(--fs-micro);color:var(--ink);margin-right:8px;padding:1px 5px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--hair);}
 .in-row .dot.clu{background:var(--accent);}
 .in-row .dot.key{background:var(--ink);}
 .in-row .dot.state{background:transparent;box-shadow:inset 0 0 0 1.25px var(--ink);border-radius:2px;}
@@ -2338,6 +2353,13 @@ text.tlx{fill:var(--ink3);font-size:11px;font-family:var(--mono);text-anchor:mid
   .xg-empty div{margin:0;}
 }
 @media print{.stage,.tool,.strip,.insp,.xg-foot,.rail{display:none!important;}.split{position:static;border:0;box-shadow:none;}}
+/* The since card, compact on the graph: one line, no nested card. */
+.xg-since .cs-card{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
+.xg-since .cs-h{margin:0;font-size:var(--fs-cap);color:var(--ink3);}
+.xg-since .cs-bits{gap:4px 12px;}
+.xg-since .cs-bit{font-size:var(--fs-cap);}
+.xg-since .cs-bit b{font-weight:500;}
+.xg-since .cs-note{display:none;}
 
 /* Late overrides of the instrument layer for the Constellation material. */
 #report::before{content:none!important;}
@@ -7880,6 +7902,7 @@ var ACTS={
   xgsel:function(el){XG.select(el.getAttribute('data-v'));renderInspector();if(view!=='graph')setView('graph');},
   xgclu:function(el){XG.cluster(el.getAttribute('data-v'));renderInspector();},
   xgclear:function(){XG.clear();renderInspector();},
+  xgnar:function(el){XG.narrative(el.getAttribute('data-v'));renderInspector();if(view!=='graph')setView('graph');},
   xgwatch:function(){openWatch();var w=$('wlQuery');if(w&&lastQ)w.value=lastQ;},
   xgprint:function(){openReport();},
   watch:function(){openWatch();},
@@ -8094,7 +8117,7 @@ window.toggleTransparency = toggleTransparency;
 var XG=(function(){
   var NS='http://www.w3.org/2000/svg';
   var MAX_NODES=1400;
-  var st={data:null,acts:[],byKey:{},lanes:[],clusters:[],sel:null,clu:null,
+  var st={data:null,acts:[],byKey:{},lanes:[],clusters:[],narr:[],sel:null,clu:null,nsel:null,
           undated:0,older:0,dropped:0,t0:0,t1:0,geom:null,caseKey:null};
 
   function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return'';}}
@@ -8123,7 +8146,13 @@ var XG=(function(){
 
   /* ── model ── */
   function build(data){
-    st.data=data;st.sel=null;st.clu=null;
+    st.data=data;st.sel=null;st.clu=null;st.nsel=null;
+    // Narratives as hubs: membership is the narrative's own doc_urls, nothing else.
+    var byUrl={};
+    st.narr=(data.narratives||[]).slice(0,6).map(function(n,i){
+      var o={i:i,label:n.label||n.name||'',count:Number(n.count)||0,posts:0,first:null,accts:[],seen:{}};
+      (n.doc_urls||[]).forEach(function(u){(byUrl[u]=byUrl[u]||[]).push(o);});
+      return o;});
     var acts={},items=[];
     Object.keys(data.platforms||{}).forEach(function(pid){
       ((data.platforms[pid]||{}).results||[]).forEach(function(r){items.push([pid,r]);});
@@ -8141,6 +8170,9 @@ var XG=(function(){
         docs:[],first:null,last:null,eng:0,state:false,cred:r.credibility||'unknown',src:r.source_type||'',
         clu:cmap[k]!==undefined?cmap[k]:null};
       a.docs.push(r);a.eng+=Number(r.engagement)||0;
+      (byUrl[r.url]||[]).forEach(function(n){n.posts++;
+        if(!n.seen[k]){n.seen[k]=1;n.accts.push(a);}(a.narr=a.narr||{})[n.i]=true;
+        var tn=parseTs(r.timestamp);if(tn&&(n.first===null||+tn<n.first))n.first=+tn;});
       if(isState(r,pid))a.state=true;
       var t=parseTs(r.timestamp);
       if(t){var ms=+t;if(a.first===null||ms<a.first)a.first=ms;if(a.last===null||ms>a.last)a.last=ms;
@@ -8184,6 +8216,9 @@ var XG=(function(){
       st.dropped=plotted.length-keep.length;plotted=keep;
     }
     st.acts=plotted;st.byKey={};
+    var inPlot={};plotted.forEach(function(a){inPlot[a.key]=1;});
+    st.narr.forEach(function(n){n.accts=n.accts.filter(function(a){return inPlot[a.key];});
+      if(n.first!==null&&n.first<st.t0)n.first=st.t0;});
     list.forEach(function(a){st.byKey[a.key]=a;});
     st.clusters.forEach(function(cl){cl.members=plotted.filter(function(a){return a.clu===cl.i;})
       .sort(function(x,y){return x.first-y.first;});});
@@ -8207,44 +8242,55 @@ var XG=(function(){
     var strip=$('strip'),foot=$('xgFoot');
     var top=narrow?36:((strip&&strip.offsetHeight?strip.offsetTop+strip.offsetHeight:150)+44);
     var bottom=narrow?H-40:H-((foot&&foot.offsetHeight?foot.offsetHeight:90)+gap+42);
-    var left=narrow?96:gap+132,right=narrow?W-16:W-iw-2*gap-28;
+    var left=narrow?112:gap+150,right=narrow?W-16:W-iw-2*gap-28;
     if(bottom-top<160){bottom=top+160;}
     return{W:W,H:H,x0:left,x1:Math.max(left+200,right),y0:top,y1:bottom,narrow:narrow};
   }
   function X(t,g){var u=Math.max(0,Math.min(1,(t-st.t0)/(st.t1-st.t0||1)));if(st.sqrt)u=Math.sqrt(u);return g.x0+u*(g.x1-g.x0);}
-  function radius(a){return Math.min(9,2.6+1.5*Math.sqrt(Math.max(0,a.docs.length-1)));}
+  // Size is reach: engagement on a square-root scale, so a 148k post reads as a
+  // carrier and a reply with no engagement stays a speck.
+  function radius(a){var m=st.maxEng||1;return 2.3+9.7*Math.sqrt(Math.max(0,a.eng)/m);}
   function place(g){
-    var tot=0,H=g.y1-g.y0,MIN=40;
+    var tot=0,H=g.y1-g.y0,MIN=34;
     st.lanes.forEach(function(L){L.w=Math.max(1,Math.sqrt(L.n));tot+=L.w;});
     var free=Math.max(0,H-MIN*st.lanes.length),y=g.y0;
     st.lanes.forEach(function(L){var lh=MIN+free*L.w/tot;L.y0=y;L.y1=y+lh;L.cy=y+lh/2;y+=lh;});
     var byLane={};st.lanes.forEach(function(L){byLane[L.pid]=[];});
+    st.maxEng=0;st.acts.forEach(function(a){if(a.eng>st.maxEng)st.maxEng=a.eng;});
     st.acts.forEach(function(a){a.x=X(a.first,g);a.r=radius(a);byLane[a.pid].push(a);});
     st.lanes.forEach(function(L){
-      var arr=byLane[L.pid].sort(function(p,q){return p.x-q.x;}),placed=[];
-      var half=Math.max(6,(L.y1-L.y0)/2-6);
+      // Big carriers are placed first so they hold the centre line of their lane.
+      var arr=byLane[L.pid].sort(function(p,q){return q.r-p.r||p.x-q.x;}),placed=[];
+      var half=Math.max(6,(L.y1-L.y0)/2-4);
       arr.forEach(function(a){
-        var best=null,step=a.r+1.2;
-        for(var k=0;k<60;k++){
+        // Nearest free spot to the lane's centre line; when the lane is full,
+        // the spot with the least overlap, never a stacked pile.
+        var best=null,bestCost=Infinity,bestY=L.cy,step=Math.max(2,a.r*.5);
+        for(var k=0;k<120;k++){
           var off=(k%2?1:-1)*Math.ceil(k/2)*step;
-          if(Math.abs(off)>half-a.r){break;}
-          var y=L.cy+off,ok=true;
-          for(var j=placed.length-1;j>=0;j--){
-            var b=placed[j];if(a.x-b.x>a.r+b.r+2)break;
-            var dx=a.x-b.x,dy=y-b.y;if(dx*dx+dy*dy<(a.r+b.r+1)*(a.r+b.r+1)){ok=false;break;}
+          if(Math.abs(off)>half-a.r)continue;
+          var y=L.cy+off,cost=0;
+          for(var j=0;j<placed.length;j++){
+            var b=placed[j],dx=a.x-b.x;if(dx>a.r+b.r+2||dx<-(a.r+b.r+2))continue;
+            var dy=y-b.y,need=a.r+b.r+1,d=Math.sqrt(dx*dx+dy*dy);if(d<need)cost+=need-d;
           }
-          if(ok){best=y;break;}
+          if(cost===0){best=y;break;}
+          if(cost<bestCost){bestCost=cost;bestY=y;}
         }
-        a.y=best===null?L.cy+((placed.length%7)-3)*(half/4):best;
-        placed.push(a);placed.sort(function(p,q){return p.x-q.x;});
+        a.y=best===null?bestY:best;
+        placed.push(a);
       });
     });
+    // Narrative hubs sit in their own row above the lanes, at the moment the
+    // narrative's first post appeared.
+    st.narr.forEach(function(n){n.x=n.first!==null?X(n.first,g):null;n.y=g.yh;});
   }
   function niceStep(span){
     var H=36e5,D=864e5,c=[H,3*H,6*H,12*H,D,2*D,3*D,7*D,14*D,30*D];
-    for(var i=0;i<c.length;i++)if(span/c[i]<=9)return c[i];
+    for(var i=0;i<c.length;i++)if(span/c[i]<=8)return c[i];
     return 60*D;
   }
+  function fmtLag(h){h=Number(h)||0;return h<1?'+'+Math.round(h*60)+'m':h<48?'+'+(Math.round(h*10)/10)+'h':'+'+Math.round(h/24)+'d';}
 
   /* ── draw ── */
   function draw(){
@@ -8254,113 +8300,188 @@ var XG=(function(){
     var has=!!(st.data&&st.acts.length);
     if(empty)empty.classList.toggle('on',!!st.data&&!has);
     if(!has){svg.classList.remove('has-sel');return;}
-    var g=geom();st.geom=g;place(g);
+    var g=geom();
+    // Rows from the top: the propagation story, the narrative hubs, then lanes.
+    var hasN=st.narr.some(function(n){return n.first!==null&&n.accts.length;});
+    g.ys=g.y0+6;                       // story labels
+    g.yh=g.y0+(hasN?64:30);            // hub row
+    g.yl=g.yh+(hasN?34:0);             // first lane
+    var g2={x0:g.x0,x1:g.x1,y0:g.yl,y1:g.y1,yh:g.yh};
+    st.geom=g;place({x0:g.x0,x1:g.x1,y0:g.yl,y1:g.y1,yh:g.yh});
     var span=st.t1-st.t0,step=niceStep(span);
-    var gT=el('g',{});
-    // ticks: aligned to local midnight / hour boundaries
-    var start=new Date(st.t0);
-    if(step>=864e5){start.setHours(0,0,0,0);}else{start.setMinutes(0,0,0);start.setHours(Math.ceil(start.getHours()/(step/36e5))*(step/36e5));}
-    var lastX=-1e9;
-    for(var t=+start;t<=st.t1;t+=step){
-      if(t<st.t0)continue;var x=X(t,g);
-      if(x-lastX<76)continue;lastX=x;
-      gT.appendChild(el('line',{'class':'xg-tick',x1:x,x2:x,y1:g.y0-10,y2:g.y1+6}));
-      gT.appendChild(el('text',{'class':'xg-ax',x:x,y:g.y1+22,'text-anchor':'middle'},fmtT(t,span)));
-    }
-    gT.appendChild(el('text',{'class':'xg-axcap',x:g.x1,y:g.y1+40,'text-anchor':'end'},
-      'First post per account'+(st.sqrt?' · square-root time, so early hours get room':'')+
-      ((st.t0>st.win0+36e5)?' · axis starts at the first post, window '+(((st.data.window||{}).days)||'?')+' days':'')));
-    svg.appendChild(gT);
-    // real-world events from the payload, if dated
-    var evs=(st.data.events||[]).filter(function(e){var d=parseTs(e.date);return d&&+d>=st.t0&&+d<=st.t1;}).slice(0,4);
-    evs.forEach(function(e,i){
-      var x=X(+parseTs(e.date),g);
-      svg.appendChild(el('line',{'class':'xg-ev',x1:x,x2:x,y1:g.y0-22,y2:g.y1}));
-      var et=String(e.title||e.label||e.name||'Event').slice(0,40),flip=x+et.length*6.2>g.x1+20;
-      svg.appendChild(el('text',{'class':'xg-evl',x:flip?x-4:x+4,y:g.y0-26-(i%2)*14,'text-anchor':flip?'end':'start'},et));
-    });
-    // lanes
-    var gL=el('g',{});
-    st.lanes.forEach(function(L){
-      gL.appendChild(el('line',{'class':'xg-lane',x1:g.x0-8,x2:g.x1,y1:L.y1,y2:L.y1}));
-      gL.appendChild(el('text',{'class':'xg-lane-l',x:g.x0-16,y:L.cy-2,'text-anchor':'end'},pm(L.pid).n));
-      gL.appendChild(el('text',{'class':'xg-lane-n',x:g.x0-16,y:L.cy+13,'text-anchor':'end'},L.n+(L.n===1?' account':' accounts')));
-    });
-    svg.appendChild(gL);
-    // origin marker — withheld for archive depth
-    var prop=st.data.propagation||{},archive=(prop.spread_hours||0)>24*90,origin=null;
-    if(prop.origin&&!archive){
-      st.acts.forEach(function(a){if(a.pid===prop.origin&&(!origin||a.first<origin.first))origin=a;});
-    }
-    // clusters: hull when compact, chain in posting order always
-    var gC=el('g',{}),hulls=[];
-    st.clusters.forEach(function(cl){
-      var m=cl.members;if(m.length<2)return;
-      var d='';m.forEach(function(a,i){d+=(i?' L':'M')+a.x.toFixed(1)+','+a.y.toFixed(1);});
-      gC.appendChild(el('path',{'class':'xg-link'+(st.clu===cl.i?' on':''),d:d,'data-c':cl.i}));
-      var xs=m.map(function(a){return a.x;}),ys=m.map(function(a){return a.y;});
-      var bx0=Math.min.apply(null,xs)-12,bx1=Math.max.apply(null,xs)+12,by0=Math.min.apply(null,ys)-12,by1=Math.max.apply(null,ys)+12;
-      if(bx1-bx0<(g.x1-g.x0)*0.35){
-        gC.appendChild(el('rect',{'class':'xg-hull',x:bx0,y:by0,width:bx1-bx0,height:by1-by0,rx:10,'data-act':'xgclu','data-v':cl.i}));
-        hulls.push({i:cl.i,x0:bx0,x1:bx1,y0:by0,y1:by1,n:(cl.c.actor_count||m.length),coh:cl.c.cohesion});
-      }
-    });
-    svg.appendChild(gC);
-    // nodes
-    var gN=el('g',{});
-    st.acts.forEach(function(a){
-      var cls='xg-n'+(a.clu!==null?' k-clu':'')+(a.key5?' k-key':'')+(a.state?' k-state':'')+
-        (a.clu===null&&!a.key5&&!a.state&&a.docs.length===1&&!a.eng?' k-lo':'')+
-        (st.sel===a.key?' on':'')+(st.clu!==null&&a.clu===st.clu?' k-sel-clu':'');
-      var n;
-      if(a.state){var s=a.r*1.7;n=el('rect',{'class':cls,x:a.x-s/2,y:a.y-s/2,width:s,height:s,rx:2});}
-      else n=el('circle',{'class':cls,cx:a.x.toFixed(1),cy:a.y.toFixed(1),r:a.r.toFixed(1)});
-      n.setAttribute('data-act','xgsel');n.setAttribute('data-v',a.key);
-      gN.appendChild(n);
-    });
-    svg.appendChild(gN);
-    // labels for key actors and the selection
-    // Labels never sit on each other: each candidate position is tested against
-    // what is already placed; a label with nowhere to go is left off (the node
-    // and the inspector still carry the name).
-    var gK=el('g',{}),boxes=[];
+    var gBg=el('g',{}),gE=el('g',{}),gN=el('g',{}),gK=el('g',{});
+    var boxes=[];
     function free(b){for(var i=0;i<boxes.length;i++){var o=boxes[i];if(b.x0<o.x1&&b.x1>o.x0&&b.y0<o.y1&&b.y1>o.y0)return false;}
-      return b.x0>=g.x0-4&&b.x1<=g.x1+30&&b.y0>=g.y0-40;}
-    function put(lines,cands,cls0){
+      return b.x0>=g.x0-152&&b.x1<=g.x1+30&&b.y0>=g.y0-30&&b.y1<=g.y1+60;}
+    function put(lines,cands){
       var w=Math.max.apply(null,lines.map(function(l){return l.t.length*(l.m?6.6:6.9);}))+4,h=lines.length*14+2;
       for(var c=0;c<cands.length;c++){
-        var p=cands[c],x0=p.anc==='end'?p.x-w:p.x,b={x0:x0,x1:x0+w,y0:p.y-11,y1:p.y-11+h};
+        var p=cands[c],x0=p.anc==='end'?p.x-w:p.anc==='middle'?p.x-w/2:p.x,b={x0:x0,x1:x0+w,y0:p.y-11,y1:p.y-11+h};
         if(!free(b))continue;boxes.push(b);
-        if(p.lead)gK.appendChild(el('line',{'class':'xg-lead',x1:p.lead[0],y1:p.lead[1],x2:p.anc==='end'?p.x+2:p.x-2,y2:p.y-4}));
-        lines.forEach(function(l,i){gK.appendChild(el('text',{'class':l.m?'xg-km':(cls0||'xg-kl'),x:p.x,y:p.y+i*14,'text-anchor':p.anc},l.t));});
+        if(p.lead)gK.appendChild(el('line',{'class':'xg-lead',x1:p.lead[0],y1:p.lead[1],x2:p.lx!==undefined?p.lx:(p.anc==='end'?p.x+2:p.x-2),y2:p.ly!==undefined?p.ly:p.y-4}));
+        lines.forEach(function(l,i){gK.appendChild(el('text',{'class':l.c||(l.m?'xg-km':'xg-kl'),x:p.x,y:p.y+i*14,'text-anchor':p.anc},l.t));});
         return true;
       }
       return false;
     }
-    st.acts.forEach(function(a){boxes.push({x0:a.x-a.r,x1:a.x+a.r,y0:a.y-a.r,y1:a.y+a.r});});
-    var hullLabels=function(){hulls.forEach(function(H){
-      put([{t:'Cluster C-'+(H.i+1)},{t:H.n+' accounts · cohesion '+(H.coh!==undefined?H.coh:'—'),m:1}],
-        [{x:H.x0,y:H.y0-22,anc:'start'},{x:H.x1+8,y:H.y0+12,anc:'start'},{x:H.x0-8,y:H.y0+12,anc:'end'},{x:H.x0,y:H.y1+16,anc:'start'},{x:H.x1+8,y:H.y1-8,anc:'start'}],'xg-kl xg-cl');
-    });};
-    var lab=st.acts.filter(function(a){return a.key5||st.sel===a.key||a===origin;}).sort(function(x,y){
+
+    // Axis: short ticks under the lanes, no full-height grid.
+    var start=new Date(st.t0);
+    if(step>=864e5){start.setHours(0,0,0,0);}else{start.setMinutes(0,0,0);start.setHours(Math.ceil(start.getHours()/(step/36e5))*(step/36e5));}
+    var lastX=-1e9;
+    gBg.appendChild(el('line',{'class':'xg-axl',x1:g.x0,x2:g.x1,y1:g.y1+6,y2:g.y1+6}));
+    for(var t=+start;t<=st.t1;t+=step){
+      if(t<st.t0)continue;var x=X(t,g);
+      if(x-lastX<76)continue;lastX=x;
+      gBg.appendChild(el('line',{'class':'xg-tick',x1:x,x2:x,y1:g.y1+6,y2:g.y1+11}));
+      gBg.appendChild(el('text',{'class':'xg-ax',x:x,y:g.y1+26,'text-anchor':'middle'},fmtT(t,span)));
+    }
+    gBg.appendChild(el('text',{'class':'xg-axcap',x:g.x1,y:g.y1+44,'text-anchor':'end'},
+      'First post per account'+(st.sqrt?' · square-root time, so early hours get room':'')+
+      ((st.t0>st.win0+36e5)?' · axis starts at the first post, window '+(((st.data.window||{}).days)||'?')+' days':'')));
+    // Lanes: a hairline and a quiet label; the dots carry the picture.
+    st.lanes.forEach(function(L,i){
+      if(i)gBg.appendChild(el('line',{'class':'xg-lane',x1:g.x0-120,x2:g.x1,y1:L.y0,y2:L.y0}));
+      gBg.appendChild(el('text',{'class':'xg-lane-l',x:g.x0-120,y:L.cy-2},pm(L.pid).n));
+      gBg.appendChild(el('text',{'class':'xg-lane-n',x:g.x0-120,y:L.cy+12},L.n+(L.n===1?' account':' accounts')));
+      boxes.push({x0:g.x0-122,x1:g.x0-120+Math.max(pm(L.pid).n.length*7,90),y0:L.cy-14,y1:L.cy+16});
+    });
+    // Real-world events from the payload, as a quiet vertical rule.
+    (st.data.events||[]).filter(function(e){var d=parseTs(e.date);return d&&+d>=st.t0&&+d<=st.t1;}).slice(0,4).forEach(function(e){
+      var x=X(+parseTs(e.date),g);
+      gBg.appendChild(el('line',{'class':'xg-ev',x1:x,x2:x,y1:g.yl-4,y2:g.y1}));
+      e._x=x;
+    });
+    // The longest stretch with no new account, said in words.
+    var fs=st.acts.map(function(a){return a.first;}).sort(function(p,q){return p-q;}),gap=null;
+    for(var i=1;i<fs.length;i++){var d=fs[i]-fs[i-1];if(!gap||d>gap.d)gap={d:d,a:fs[i-1],b:fs[i]};}
+    if(gap&&X(gap.b,g)-X(gap.a,g)>150&&gap.d>=3*36e5){
+      var xa=X(gap.a,g)+10,xb=X(gap.b,g)-10,ym=g.y1-8;
+      gBg.appendChild(el('path',{'class':'xg-gap',d:'M'+xa+','+(ym-5)+' v5 H'+xb+' v-5'}));
+      gK.appendChild(el('text',{'class':'xg-gapl',x:(xa+xb)/2,y:ym-12,'text-anchor':'middle'},'No new accounts for '+fmtLag(gap.d/36e5).slice(1)));
+      boxes.push({x0:(xa+xb)/2-90,x1:(xa+xb)/2+90,y0:ym-24,y1:ym});
+    }
+
+    // Edges. Every line is a relation in the payload:
+    //  narrative → account: the account posted something grouped into that narrative;
+    //  cluster  → account: the coordination detector put both in one cluster.
+    var on=function(a){return st.sel===a.key||(st.clu!==null&&a.clu===st.clu);};
+    st.narr.forEach(function(n){
+      if(n.x===null)return;
+      var hot=st.nsel===n.i;
+      n.accts.forEach(function(a){
+        if(a.x===undefined)return;
+        var my=(n.y+a.y)/2;
+        gE.appendChild(el('path',{'class':'xg-ne'+(hot||st.sel===a.key?' on':''),
+          d:'M'+n.x.toFixed(1)+','+n.y.toFixed(1)+' C'+n.x.toFixed(1)+','+my.toFixed(1)+' '+a.x.toFixed(1)+','+(my).toFixed(1)+' '+a.x.toFixed(1)+','+a.y.toFixed(1)}));
+      });
+    });
+    st.clusters.forEach(function(cl){
+      var m=cl.members;if(m.length<2)return;var hub=m[0];
+      for(var k=1;k<m.length;k++){var a=m[k],mx=(hub.x+a.x)/2;
+        gE.appendChild(el('path',{'class':'xg-link'+(st.clu===cl.i||st.sel===a.key||st.sel===hub.key?' on':''),
+          d:'M'+hub.x.toFixed(1)+','+hub.y.toFixed(1)+' C'+mx.toFixed(1)+','+hub.y.toFixed(1)+' '+mx.toFixed(1)+','+a.y.toFixed(1)+' '+a.x.toFixed(1)+','+a.y.toFixed(1)}));}
+      var xs=m.map(function(a){return a.x;}),ys=m.map(function(a){return a.y;});
+      var bx0=Math.min.apply(null,xs)-10,bx1=Math.max.apply(null,xs)+10,by0=Math.min.apply(null,ys)-10,by1=Math.max.apply(null,ys)+10;
+      if(bx1-bx0<(g.x1-g.x0)*0.3){
+        gE.appendChild(el('rect',{'class':'xg-hull'+(st.clu===cl.i?' on':''),x:bx0,y:by0,width:bx1-bx0,height:by1-by0,rx:9,'data-act':'xgclu','data-v':cl.i}));
+        cl.box={x0:bx0,x1:bx1,y0:by0,y1:by1};
+      }else cl.box=null;
+    });
+
+    // Nodes: biggest first so small ones stay clickable on top.
+    var order=st.acts.slice().sort(function(p,q){return q.r-p.r;});
+    order.forEach(function(a){
+      var cls='xg-n'+(a.clu!==null?' k-clu':'')+(a.key5?' k-key':'')+(a.state?' k-state':'')+
+        (a.clu===null&&!a.key5&&!a.state&&a.r<3?' k-lo':'')+(on(a)?' on':'')+
+        (st.nsel!==null&&a.narr&&a.narr[st.nsel]?' on':'');
+      var n;
+      if(a.state){var s=Math.max(7,a.r*1.7);n=el('rect',{'class':cls,x:a.x-s/2,y:a.y-s/2,width:s,height:s,rx:2});}
+      else n=el('circle',{'class':cls,cx:a.x.toFixed(1),cy:a.y.toFixed(1),r:a.r.toFixed(1)});
+      n.setAttribute('data-act','xgsel');n.setAttribute('data-v',a.key);
+      gN.appendChild(n);boxes.push({x0:a.x-a.r,x1:a.x+a.r,y0:a.y-a.r,y1:a.y+a.r});
+    });
+    // Hubs.
+    st.narr.forEach(function(n){
+      if(n.x===null||!n.accts.length)return;
+      var r=11;n.r=r;
+      gN.appendChild(el('circle',{'class':'xg-hub'+(st.nsel===n.i?' on':''),cx:n.x,cy:n.y,r:r,'data-act':'xgnar','data-v':n.i}));
+      gN.appendChild(el('text',{'class':'xg-hubn',x:n.x,y:n.y+4,'text-anchor':'middle'},'N'+(n.i+1)));
+      boxes.push({x0:n.x-r,x1:n.x+r,y0:n.y-r,y1:n.y+r});
+      n.r=r;
+    });
+
+    var prop=st.data.propagation||{},archive=(prop.spread_hours||0)>24*90,origin=null;
+    st.acts.forEach(function(a){a._done=false;});
+    if(prop.origin&&!archive){
+      st.acts.forEach(function(a){if(a.pid===prop.origin&&(!origin||a.first<origin.first))origin=a;});
+    }
+    if(origin){
+      put([{t:String(origin.name).slice(0,28)},{t:'origin · '+origin.docs.length+' posts',m:1}],
+        [{x:origin.x+origin.r+6,y:origin.y-2,anc:'start'},{x:origin.x-origin.r-6,y:origin.y-2,anc:'end'},
+         {x:origin.x-origin.r-4,y:origin.y-origin.r-16,anc:'end'},{x:origin.x+origin.r+4,y:origin.y-origin.r-16,anc:'start'},
+         {x:origin.x-origin.r-4,y:origin.y+origin.r+14,anc:'end'},{x:origin.x+origin.r+4,y:origin.y+origin.r+14,anc:'start'},
+         {x:origin.x-origin.r-30,y:origin.y+origin.r+30,anc:'end',lead:[origin.x-origin.r*.7,origin.y+origin.r*.7]},
+         {x:origin.x-origin.r-30,y:origin.y-origin.r-26,anc:'end',lead:[origin.x-origin.r*.7,origin.y-origin.r*.7]},
+         {x:origin.x+origin.r+30,y:origin.y+origin.r+34,anc:'start',lead:[origin.x+origin.r*.7,origin.y+origin.r*.7]}]);
+      origin._done=true;
+    }
+    // Hub labels.
+    st.narr.forEach(function(n){
+      if(n.x===null||!n.accts.length)return;
+      var words=String(n.label||'Narrative '+(n.i+1)).split(/\s+/),ln=[''];
+      words.forEach(function(w){var c=ln[ln.length-1];if((c+' '+w).trim().length>26&&c){ln.push(w);}else ln[ln.length-1]=(c+' '+w).trim();});
+      if(ln.length>2){ln=ln.slice(0,2);ln[1]=ln[1].slice(0,24)+'…';}
+      var L=ln.map(function(t){return{t:t};}).concat([{t:(n.count>n.posts?n.count+' posts · '+n.accts.length+' accounts linked':n.accts.length+' accounts · '+n.posts+' posts'),m:1}]);
+      put(L,[{x:n.x+n.r+8,y:n.y-6,anc:'start'},{x:n.x-n.r-8,y:n.y-6,anc:'end'},{x:n.x+n.r+8,y:n.y-20,anc:'start'},{x:n.x-n.r-8,y:n.y-20,anc:'end'}]);
+    });
+    // Story along the top: the order platforms first carried it (propagation
+    // chain), withheld when the spread is archive depth.
+    if(!archive&&(prop.propagation_chain||[]).length>1){
+      var row=0;
+      (prop.propagation_chain||[]).forEach(function(stp,i){
+        var d=parseTs(stp.first_seen);if(!d)return;var x=X(+d,g);
+        var lab=pm(stp.platform).n+(i?' '+fmtLag(stp.lag_hours):' first');
+        var ok=false;
+        for(var rr=0;rr<3&&!ok;rr++){
+          ok=put([{t:lab,c:'xg-story'}],[{x:x,y:g.ys+rr*15,anc:x>g.x1-80?'end':'start'}]);
+        }
+        if(ok)gBg.appendChild(el('line',{'class':'xg-storyl',x1:x,x2:x,y1:g.ys+4,y2:g.yh-14}));
+      });
+    }
+    // Account labels: selection, origin, then reach.
+    var lab=st.acts.filter(function(a){return (a.key5||st.sel===a.key||a===origin)&&!a._done;}).sort(function(x,y){
       return (y.key===st.sel)-(x.key===st.sel)||(y===origin)-(x===origin)||y.eng-x.eng;});
     lab.forEach(function(a){
-      var L=[{t:String(a.name).slice(0,28)},{t:(a===origin?'origin · ':'')+fmtN(a.eng)+' eng · '+a.docs.length+(a.docs.length===1?' post':' posts'),m:1}];
-      put(L,[{x:a.x+a.r+6,y:a.y-2,anc:'start'},{x:a.x-a.r-6,y:a.y-2,anc:'end'},{x:a.x+a.r+4,y:a.y-a.r-18,anc:'start'},
-             {x:a.x-a.r-4,y:a.y-a.r-18,anc:'end'},{x:a.x+a.r+4,y:a.y+a.r+14,anc:'start'},{x:a.x-a.r-4,y:a.y+a.r+14,anc:'end'},
-             // further out, joined by a leader, before giving up
+      var L=[{t:String(a.name).slice(0,28)},{t:a===origin?'origin · '+a.docs.length+' posts':fmtN(a.eng)+' eng · '+a.docs.length+(a.docs.length===1?' post':' posts'),m:1}];
+      put(L,[{x:a.x+a.r+6,y:a.y-2,anc:'start'},{x:a.x-a.r-6,y:a.y-2,anc:'end'},{x:a.x+a.r+4,y:a.y-a.r-16,anc:'start'},
+             {x:a.x-a.r-4,y:a.y-a.r-16,anc:'end'},{x:a.x+a.r+4,y:a.y+a.r+14,anc:'start'},{x:a.x-a.r-4,y:a.y+a.r+14,anc:'end'},
              {x:a.x+a.r+30,y:a.y+a.r+30,anc:'start',lead:[a.x+a.r*.7,a.y+a.r*.7]},
              {x:a.x+a.r+30,y:a.y-a.r-30,anc:'start',lead:[a.x+a.r*.7,a.y-a.r*.7]},
-             {x:a.x+a.r+46,y:a.y+4,anc:'start',lead:[a.x+a.r,a.y]},
-             {x:a.x-a.r-30,y:a.y+a.r+30,anc:'end',lead:[a.x-a.r*.7,a.y+a.r*.7]}]);
+             {x:a.x-a.r-30,y:a.y+a.r+30,anc:'end',lead:[a.x-a.r*.7,a.y+a.r*.7]},
+             {x:a.x-a.r-30,y:a.y-a.r-30,anc:'end',lead:[a.x-a.r*.7,a.y-a.r*.7]},
+             {x:a.x+a.r+56,y:a.y-a.r-44,anc:'start',lead:[a.x+a.r*.7,a.y-a.r*.7]},
+             {x:a.x+a.r+56,y:a.y+a.r+50,anc:'start',lead:[a.x+a.r*.7,a.y+a.r*.7]}]);
     });
-    hullLabels();
+    st.clusters.forEach(function(cl){
+      var b=cl.box;if(!b)return;
+      put([{t:'Cluster C-'+(cl.i+1),c:'xg-kl xg-cl'},{t:(cl.c.actor_count||cl.members.length)+' accounts · cohesion '+(cl.c.cohesion!==undefined?cl.c.cohesion:'—'),m:1}],
+        [{x:b.x0,y:b.y0-20,anc:'start'},{x:b.x1+8,y:b.y0+12,anc:'start'},{x:b.x0-8,y:b.y0+12,anc:'end'},{x:b.x0,y:b.y1+16,anc:'start'},{x:b.x1+8,y:b.y1-8,anc:'start'},
+         {x:b.x1+40,y:b.y0-24,anc:'start',lead:[b.x1,b.y0],lx:b.x1+38,ly:b.y0-20}]);
+    });
+    (st.data.events||[]).forEach(function(e,i){
+      if(e._x===undefined)return;
+      var et=String(e.title||e.label||e.name||'Event').slice(0,40);
+      put([{t:et,c:'xg-evl'}],[{x:e._x+5,y:g.yl+10,anc:'start'},{x:e._x-5,y:g.yl+10,anc:'end'},{x:e._x+5,y:g.y1-24,anc:'start'},{x:e._x-5,y:g.y1-24,anc:'end'}]);
+      delete e._x;
+    });
     var sa=st.sel&&st.byKey[st.sel];
     if(sa&&sa.x!==undefined)gK.appendChild(el('circle',{'class':'xg-sel',cx:sa.x,cy:sa.y,r:sa.r+5}));
-    svg.appendChild(gK);
-    svg.classList.toggle('has-sel',!!(st.sel||st.clu!==null));
+    svg.appendChild(gBg);svg.appendChild(gE);svg.appendChild(gN);svg.appendChild(gK);
+    svg.classList.toggle('has-sel',!!(st.sel||st.clu!==null||st.nsel!==null));
     svg.setAttribute('aria-label','Propagation graph: '+st.acts.length+' accounts across '+st.lanes.length+
-      ' platforms, placed by first post time'+(st.clusters.length?', '+st.clusters.length+' coordination cluster'+(st.clusters.length===1?'':'s'):''));
+      ' platforms, placed by first post time and sized by engagement'+(st.clusters.length?', '+st.clusters.length+' coordination cluster'+(st.clusters.length===1?'':'s'):'')+
+      (hasN?', '+st.narr.length+' narratives':''));
   }
 
   /* ── tooltip ── */
@@ -8369,7 +8490,8 @@ var XG=(function(){
     var n=ev.target.closest&&ev.target.closest('.xg-n');
     if(!n){t.hidden=true;return;}
     var a=st.byKey[n.getAttribute('data-v')];if(!a){t.hidden=true;return;}
-    t.innerHTML='<b>'+esc(a.name)+'</b>'+esc(pm(a.pid).n)+(a.clu!==null?' · cluster C-'+(a.clu+1):'')+(a.state?' · state media':'')+
+    var nn=a.narr?Object.keys(a.narr).map(function(i){return'N'+(+i+1);}).join(', '):'';
+    t.innerHTML='<b>'+esc(a.name)+'</b>'+esc(pm(a.pid).n)+(a.clu!==null?' · cluster C-'+(a.clu+1):'')+(a.state?' · state media':'')+(nn?' · '+nn:'')+
       '<div class="m">'+a.docs.length+(a.docs.length===1?' post':' posts')+' · '+fmtN(a.eng)+' engagement · first '+esc(fmtFull(a.first))+'</div>';
     var st2=$('stage').getBoundingClientRect(),x=ev.clientX-st2.left+14,y=ev.clientY-st2.top+14;
     t.hidden=false;
@@ -8380,10 +8502,11 @@ var XG=(function(){
   return {
     build:build,draw:draw,tip:tip,st:st,fmtN:fmtN,fmtFull:fmtFull,
     count:function(){return st.acts.length;},
-    select:function(k){st.sel=(st.sel===k?null:k);st.clu=null;draw();},
-    cluster:function(i){i=Number(i);st.clu=(st.clu===i?null:i);st.sel=null;draw();},
-    clear:function(){st.sel=null;st.clu=null;draw();},
-    reset:function(){st.data=null;st.acts=[];st.lanes=[];st.clusters=[];st.sel=null;st.clu=null;draw();}
+    select:function(k){st.sel=(st.sel===k?null:k);st.clu=null;st.nsel=null;draw();},
+    cluster:function(i){i=Number(i);st.clu=(st.clu===i?null:i);st.sel=null;st.nsel=null;draw();},
+    narrative:function(i){i=Number(i);st.nsel=(st.nsel===i?null:i);st.sel=null;st.clu=null;draw();},
+    clear:function(){st.sel=null;st.clu=null;st.nsel=null;draw();},
+    reset:function(){st.data=null;st.acts=[];st.lanes=[];st.clusters=[];st.narr=[];st.sel=null;st.clu=null;st.nsel=null;draw();}
   };
 })();
 
@@ -8463,7 +8586,7 @@ function renderStageFoot(data){
   lg.innerHTML='<div class="xg-lg">'+
     (S.clusters.length?'<span><i class="k1"></i>Coordinated cluster</span>':'')+
     '<span><i class="k2"></i>Most engaged</span><span><i class="k3"></i>State media</span><span><i class="k4"></i>Account</span></div>'+
-    '<div class="xg-lg-n">Size is posts in this case. '+(notes.length?'Not placed: '+notes.join(', ')+'.':'Every account with a dated post is placed.')+'</div>';
+    '<div class="xg-lg-n">Size is reach, engagement on a square-root scale. '+(notes.length?'Not placed: '+notes.join(', ')+'.':'Every account with a dated post is placed.')+'</div>';
 }
 
 function renderInspector(){
@@ -8473,6 +8596,7 @@ function renderInspector(){
   var a=S.sel&&S.byKey[S.sel];
   if(a){b.innerHTML=inspActor(a);return;}
   if(S.clu!==null&&S.clusters[S.clu]){b.innerHTML=inspCluster(S.clusters[S.clu]);return;}
+  if(S.nsel!==null&&S.narr[S.nsel]){b.innerHTML=inspNarrative(S.narr[S.nsel]);return;}
   b.innerHTML=inspOverview(data);
 }
 
@@ -8487,6 +8611,15 @@ function inspOverview(data){
       var d=a.clu!==null?'clu':a.state?'state':a.key5?'key':'';
       h+='<button type="button" class="in-row" data-act="xgsel" data-v="'+esc(a.key)+'"><span class="nm"><span class="dot '+d+'"></span>'+esc(a.name)+
         '<small>'+esc(pm(a.pid).n)+'</small></span><code>'+XG.fmtN(a.eng)+'</code></button>';
+    });
+    h+='</section>';
+  }
+  var ns=S.narr.filter(function(n){return n.accts.length;});
+  if(ns.length){
+    h+='<section><div class="in-h">Narratives<span>accounts</span></div>';
+    ns.forEach(function(n){
+      h+='<button type="button" class="in-row" data-act="xgnar" data-v="'+n.i+'"><span class="nm"><span class="nb">N'+(n.i+1)+'</span>'+esc(n.label)+
+        '</span><code>'+n.accts.length+'</code></button>';
     });
     h+='</section>';
   }
@@ -8546,6 +8679,25 @@ function inspActor(a){
        (d.url?'<a href="'+esc(d.url)+'" target="_blank" rel="noopener">Open source</a>':'')+'</div></div></div>';
   });
   h+='</section>';
+  return h;
+}
+
+function inspNarrative(n){
+  var h='';
+  h+='<div class="in-top"><span>Selected narrative</span><button type="button" class="in-x" data-act="xgclear" aria-label="Back to the case overview"><i class="ti ti-x" aria-hidden="true"></i></button></div>';
+  h+='<div class="in-who"><span class="in-ava hub">N'+(n.i+1)+'</span><div style="min-width:0"><div class="in-name">'+esc(n.label)+'</div>'+
+     '<div class="in-sub">'+Math.max(n.count,n.posts)+' posts · '+n.accts.length+' accounts linked</div></div></div>';
+  var clu=n.accts.filter(function(a){return a.clu!==null;}).length;
+  h+='<div class="in-stats"><div><small>First post</small><b>'+(n.first!==null?esc(XG.fmtFull(n.first)):'undated')+'</b></div>'+
+     '<div><small>From coordinated accounts</small><b>'+clu+' of '+n.accts.length+'</b></div></div>';
+  h+='<p class="in-note">'+(n.count>n.posts?'The narrative step counted '+n.count+' posts and cited '+n.posts+' of them. Lines go to the accounts behind the cited posts only.':'Lines join this narrative to every account with a post the narrative step cited for it.')+'</p>';
+  h+='<section><div class="in-h">Carried by<span>engagement</span></div>';
+  n.accts.slice().sort(function(x,y){return y.eng-x.eng;}).slice(0,12).forEach(function(a){
+    var d=a.clu!==null?'clu':a.state?'state':a.key5?'key':'';
+    h+='<button type="button" class="in-row" data-act="xgsel" data-v="'+esc(a.key)+'"><span class="nm"><span class="dot '+d+'"></span>'+esc(a.name)+
+      '<small>'+esc(pm(a.pid).n)+'</small></span><code>'+XG.fmtN(a.eng)+'</code></button>';
+  });
+  h+='</section><div class="in-acts"><button type="button" class="in-act" data-act="narr" data-v="'+esc(n.label)+'"><i class="ti ti-filter" aria-hidden="true"></i><span>Show these posts in the evidence grid</span><em>Grid</em></button></div>';
   return h;
 }
 
